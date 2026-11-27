@@ -32,7 +32,7 @@ jobs:
 
   e2e:
     name: Parcours navigateur (ordinateur + mobile)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.56 ne gère pas encore Ubuntu 26.04
     needs: qualite
     timeout-minutes: 20
     steps:
