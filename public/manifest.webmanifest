@@ -1,0 +1,11 @@
+{
+  "name": "Kevécho",
+  "short_name": "Kevécho",
+  "description": "Rallume les cloches de Résonance.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10142a",
+  "theme_color": "#10142a",
+  "icons": [{ "src": "assets/img/icone.webp", "sizes": "512x512", "type": "image/webp" }]
+}
