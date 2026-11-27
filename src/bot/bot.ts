@@ -232,8 +232,11 @@ export class Bot {
 
 export interface RunResult { finished: boolean; frames: number; deaths: number; log: string[] }
 
-/** Lance une partie complète pilotée par le bot (sans rendu). */
-export function runBot(g: GameState, maxFrames: number, onProgress?: (g: GameState, label: string) => void): RunResult {
+/**
+ * Partie complète pilotée par le bot (sans rendu), découpée en tranches :
+ * le générateur rend la main toutes les `chunk` images.
+ */
+export function* botRun(g: GameState, maxFrames: number, onProgress?: (g: GameState, label: string) => void, chunk = 1200): Generator<void, RunResult> {
   const bot = new Bot();
   const log: string[] = [];
   bot.log = (m) => log.push(`[${g.frame}] ${m}`);
@@ -252,8 +255,31 @@ export function runBot(g: GameState, maxFrames: number, onProgress?: (g: GameSta
       log.push(`[${g.frame}] salle ${g.roomId} (pv ${g.player.hp}/${g.progress.maxHp})`);
     }
     step(g, bot.next(g));
+    if (f % chunk === chunk - 1) yield;
   }
   return { finished: g.mode === 'ending', frames: g.frame, deaths: g.progress.deaths, log };
+}
+
+/** Lance une partie complète d'un seul tenant. */
+export function runBot(g: GameState, maxFrames: number, onProgress?: (g: GameState, label: string) => void): RunResult {
+  const it = botRun(g, maxFrames, onProgress);
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
+
+/**
+ * Même partie, en rendant la main à la boucle d'événements entre les tranches
+ * (évite de bloquer le lanceur de tests sur les machines lentes).
+ */
+export async function runBotAsync(g: GameState, maxFrames: number, onProgress?: (g: GameState, label: string) => void): Promise<RunResult> {
+  const it = botRun(g, maxFrames, onProgress);
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
 }
 
 export { roomOrigin };
