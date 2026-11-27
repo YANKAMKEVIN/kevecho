@@ -86,7 +86,7 @@ export class Ui {
 
   loading(done: number, total: number): void {
     if (this.current !== 'loading') {
-      this.mount('<div class="logo-text" style="font-size:40px">Kevécho</div><div class="bar"><i></i></div>', 'loading');
+      this.mount('<div class="logo-text" style="font-size:40px">Résonance</div><div class="bar"><i></i></div>', 'loading');
       this.current = 'loading';
     }
     const bar = this.screen?.querySelector<HTMLElement>('.bar i');
@@ -97,10 +97,10 @@ export class Ui {
     const slots = this.actions.slots();
     const last = this.settings.lastSlot;
     const canContinue = !!slots[last]?.exists;
-    const logo = hasImg('logo') ? `<img class="logo" src="${imageUrl('logo')}" alt="Kevécho" />` : '<h1 class="logo-text">Kevécho</h1>';
+    const logo = hasImg('logo') ? `<img class="logo" src="${imageUrl('logo')}" alt="Résonance" />` : '<h1 class="logo-text">Résonance</h1>';
     this.mount(
       `<div class="title-inner">${logo}
-        <p class="subtitle">Rallume les cloches de Résonance</p>
+        <p class="subtitle">Rallume les cloches de la cité engloutie</p>
         <div class="menu">
           ${canContinue ? '<button class="btn" data-a id="b-continue">Continuer</button>' : ''}
           <button class="btn${canContinue ? ' ghost' : ''}" data-a id="b-play">${canContinue ? 'Emplacements' : 'Nouvelle partie'}</button>
@@ -251,7 +251,7 @@ export class Ui {
           <span>Chutes</span><span>${p.deaths}</span>
           <span>Notes d'écho</span><span>${p.notes}</span>
         </div>
-        <p style="font-style:italic;color:var(--mute)">Merci d'avoir joué à Kevécho.</p>
+        <p style="font-style:italic;color:var(--mute)">Merci d'avoir joué à Résonance.</p>
         <div class="menu" style="margin:10px auto 0"><button class="btn" data-a id="b-title">Retour au titre</button></div></div>`,
       'dim',
     );

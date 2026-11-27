@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Kevécho - metroidvania 2D peint à la main, jouable sur ordinateur et mobile",
+  "description": "Résonance - metroidvania 2D peint à la main, jouable sur ordinateur et mobile",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

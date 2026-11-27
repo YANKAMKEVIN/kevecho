@@ -27,7 +27,7 @@ async function boot(page: Page): Promise<string[]> {
 
 test('écran titre puis nouvelle partie', async ({ page }) => {
   const errors = await boot(page);
-  await expect(page.locator('.subtitle')).toHaveText('Rallume les cloches de Résonance');
+  await expect(page.locator('.subtitle')).toHaveText('Rallume les cloches de la cité engloutie');
   await page.locator('#b-play').click();
   await expect(page.locator('.title-screen')).toHaveCount(0);
   await expect.poll(() => kev(page, (k) => k.state()?.frame ?? 0)).toBeGreaterThan(30);

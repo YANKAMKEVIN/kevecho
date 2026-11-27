@@ -1,4 +1,4 @@
-# Kevécho
+# Résonance
 
 Metroidvania 2D original, peint à la main, jouable dans le navigateur sur ordinateur et sur mobile.
 

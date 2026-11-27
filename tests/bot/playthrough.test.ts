@@ -7,7 +7,7 @@ import { newGame } from '../../src/sim/game';
  * (planification sur la simulation réelle) et doit atteindre la fin.
  */
 describe('parcours complet automatisé', () => {
-  it('le bot termine Kevécho : 5 reliques, 5 boss, Grand Carillon', async () => {
+  it('le bot termine Résonance : 5 reliques, 5 boss, Grand Carillon', async () => {
     const g = newGame(7);
     const r = await runBotAsync(g, 60 * 60 * 45);
     console.log(`fin en ${Math.round(r.frames / 3600)} min de jeu, ${r.deaths} chute(s)`);
