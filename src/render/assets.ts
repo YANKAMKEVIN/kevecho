@@ -45,12 +45,37 @@ function loadOne(name: string, base: string): Promise<void> {
   });
 }
 
-/** Charge toutes les images disponibles (les absentes sont ignorées). */
+/**
+ * Filtre le manifeste publié avec les images (liste des fichiers présents).
+ * Les noms inconnus sont ignorés ; un manifeste illisible donne null.
+ */
+export function parseManifest(raw: unknown): ImageName[] | null {
+  if (!Array.isArray(raw)) return null;
+  const known = new Set<string>(IMAGE_NAMES);
+  const out: ImageName[] = [];
+  for (const n of raw) {
+    if (typeof n === 'string' && known.has(n) && !out.includes(n as ImageName)) out.push(n as ImageName);
+  }
+  return out;
+}
+
+async function fetchManifest(base: string): Promise<ImageName[] | null> {
+  try {
+    const res = await fetch(`${base}manifest.json`, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    return parseManifest(await res.json());
+  } catch {
+    return null;
+  }
+}
+
+/** Charge les images listées par le manifeste (ou toutes, s'il manque). */
 export async function loadImages(base: string, onProgress?: (done: number, total: number) => void): Promise<void> {
+  const list = (await fetchManifest(base)) ?? [...IMAGE_NAMES];
   let done = 0;
-  const total = IMAGE_NAMES.length;
+  const total = list.length;
   // Lots parallèles limités (réseau mobile).
-  const queue = [...IMAGE_NAMES];
+  const queue = [...list];
   const worker = async (): Promise<void> => {
     for (;;) {
       const n = queue.shift();
