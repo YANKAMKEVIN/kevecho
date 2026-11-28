@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boot, kev, realErrors } from './kev';
+import { boot, kev, realErrors, simRate } from './kev';
 
 test('écran titre puis nouvelle partie', async ({ page }) => {
   const errors = await boot(page);
@@ -14,12 +14,36 @@ test('écran titre puis nouvelle partie', async ({ page }) => {
 test('la boucle tourne à 60 images par seconde de simulation', async ({ page }) => {
   await boot(page);
   await kev(page, (k) => k.start(0, true));
-  const f0 = await kev(page, (k) => k.state()?.frame ?? 0);
-  await page.waitForTimeout(1000);
-  const f1 = await kev(page, (k) => k.state()?.frame ?? 0);
-  expect(f1 - f0).toBeGreaterThan(40);
-  expect(f1 - f0).toBeLessThan(75);
+  const r = await simRate(page);
+  expect(r.effectiveMs, 'temps utile mesuré').toBeGreaterThan(900);
+  // ±1 pas de reste dans l'accumulateur à chaque bout de la mesure.
+  expect(r.rate).toBeGreaterThan(57);
+  expect(r.rate).toBeLessThan(63);
 });
+
+/** Remplace requestAnimationFrame par une horloge à `hz` images par seconde. */
+function fakeDisplay(hz: number): string {
+  return `(() => {
+    const period = 1000 / ${hz};
+    let next = performance.now();
+    window.requestAnimationFrame = (cb) => {
+      next = Math.max(next + period, performance.now());
+      return setTimeout(() => cb(performance.now()), next - performance.now());
+    };
+  })();`;
+}
+
+for (const hz of [30, 120]) {
+  test(`écran à ${hz} Hz : la simulation reste à 60 pas par seconde`, async ({ page }) => {
+    await page.addInitScript(fakeDisplay(hz));
+    await boot(page);
+    await kev(page, (k) => k.start(0, true));
+    const r = await simRate(page);
+    expect(r.effectiveMs).toBeGreaterThan(900);
+    expect(r.rate).toBeGreaterThan(57);
+    expect(r.rate).toBeLessThan(63);
+  });
+}
 
 test('déplacement au clavier ou au tactile', async ({ page, isMobile }) => {
   await boot(page);

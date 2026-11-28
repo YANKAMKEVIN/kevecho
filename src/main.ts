@@ -41,6 +41,8 @@ class App {
   private lastMode = '';
   /** Mesure de perf glissante (somme et nombre d'images), sans tableau à remplir. */
   private perfSum = 0;
+  /** Compteurs de la boucle pour les tests : pas simulés, temps abandonné (onglet figé, retard rattrapé). */
+  private loop = { steps: 0, lostMs: 0, workMs: 0, frames: 0 };
   private perfCount = 0;
   private dpr = 1;
   /** Entrées forcées (tests de bout en bout), prioritaires sur les contrôles. */
@@ -219,8 +221,11 @@ class App {
 
   private frame(now: number): void {
     requestAnimationFrame((t) => this.frame(t));
-    const dt = Math.min(100, now - (this.last || now));
+    const raw = now - (this.last || now);
+    const dt = Math.min(100, raw);
     this.last = now;
+    this.loop.lostMs += raw - dt;
+    const t0 = performance.now();
     this.trackPerf(dt);
     this.handleMenus();
     const g = this.g;
@@ -238,10 +243,16 @@ class App {
         n++;
         this.time++;
       }
-      if (n === 5) this.acc = 0;
+      this.loop.steps += n;
+      if (n === 5) {
+        this.loop.lostMs += this.acc;
+        this.acc = 0;
+      }
     }
     this.afterSteps(g);
     this.render(g);
+    this.loop.workMs += performance.now() - t0;
+    this.loop.frames++;
   }
 
   private afterSteps(g: GameState): void {
@@ -367,6 +378,11 @@ class App {
         return { mode: g.mode, frame: g.frame };
       },
       quality: () => this.renderer.quality,
+      /**
+       * Copie des compteurs de la boucle, datée de la dernière image traitée :
+       * entre deux copies, les compteurs couvrent exactement l'écart de dates.
+       */
+      loop: () => ({ ...this.loop, now: this.last, paused: this.paused }),
     };
   }
 }
