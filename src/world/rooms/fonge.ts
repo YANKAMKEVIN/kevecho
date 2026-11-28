@@ -28,7 +28,9 @@ export const FONGE = zoneRooms('fonge', [
     id: 'fonS', name: 'Clairière Bleue', gx: 3, gy: 2, cw: 1, ch: 1,
     draw: (g) => {
       g.border().floor(14).open('T', 13, 15);
-      g.plat(12, 17, 10).plat(19, 24, 6).plat(13, 18, 2);
+      // La plateforme du milieu déborde sous l'ouverture : sans elle, la clairière
+      // (et sa cloche de repos) était un piège sans retour avant le Double saut.
+      g.plat(12, 17, 10).plat(15, 24, 6).plat(13, 18, 2);
       g.rect(24, 10, 28, 13);
       g.set(6, 13, 'S');
     },

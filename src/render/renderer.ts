@@ -10,6 +10,7 @@ import { PALETTES } from './palette';
 import { Particles } from './particles';
 import { drawEnemy, drawPlayer } from './sprites';
 import { buildTileLayer, type TileLayer } from './tiles';
+import { layerScale, visibleTileRange, type TileRange } from './view';
 
 export interface Camera { x: number; y: number }
 
@@ -24,6 +25,7 @@ export class Renderer {
   viewW = VIEW_W;
   viewH = VIEW_H;
   quality = 1;
+  private range: TileRange = { x0: 0, x1: 0, y0: 0, y1: 0 };
 
   constructor(private ctx: CanvasRenderingContext2D) {}
 
@@ -37,9 +39,9 @@ export class Renderer {
 
   private ensureLayer(g: GameState): TileLayer {
     const room = getRoom(g.roomId);
-    const key = `${g.roomId}:${g.progress.broken[g.roomId]?.length ?? 0}:${this.scale.toFixed(2)}`;
+    const key = `${g.roomId}:${g.progress.broken[g.roomId]?.length ?? 0}:${this.scale.toFixed(2)}:${this.quality.toFixed(2)}`;
     if (!this.layer || this.layer.key !== key) {
-      const s = Math.min(this.scale, 3) * this.quality;
+      const s = layerScale(this.scale, this.quality, room.w * TILE, room.h * TILE);
       this.layer = buildTileLayer(room.def.zone, room.w, room.h, g.tiles, s);
       this.layer.key = key;
     }
@@ -87,7 +89,8 @@ export class Renderer {
     ctx.save();
     ctx.translate(Math.round((-this.cam.x + sx) * this.scale) / this.scale, Math.round((-this.cam.y + sy) * this.scale) / this.scale);
     const layer = this.ensureLayer(g);
-    ctx.drawImage(layer.canvas, 0, 0, layer.canvas.width / layer.scale, layer.canvas.height / layer.scale);
+    // Seule la partie visible de la couche de tuiles est copiée (culling).
+    this.drawTileLayer(layer, room.w, room.h);
     this.drawDynamicTiles(g, zone, time);
     drawProps(ctx, g, time);
     for (const e of g.enemies) drawEnemy(ctx, e, time);
@@ -110,14 +113,25 @@ export class Renderer {
     }
   }
 
+  /** Copie seulement la partie visible de la couche de tuiles pré-rendue (culling). */
+  private drawTileLayer(layer: TileLayer, roomW: number, roomH: number): void {
+    const r = visibleTileRange(this.cam.x, this.cam.y, this.viewW, this.viewH, roomW, roomH, 1, this.range);
+    const x = r.x0 * TILE;
+    const y = r.y0 * TILE;
+    const w = (r.x1 + 1) * TILE - x;
+    const h = (r.y1 + 1) * TILE - y;
+    if (w <= 0 || h <= 0) return;
+    const ls = layer.scale;
+    const sw = Math.min(w * ls, layer.canvas.width - x * ls);
+    const sh = Math.min(h * ls, layer.canvas.height - y * ls);
+    this.ctx.drawImage(layer.canvas, x * ls, y * ls, sw, sh, x, y, sw / ls, sh / ls);
+  }
+
   private drawDynamicTiles(g: GameState, zone: ZoneId, time: number): void {
     const ctx = this.ctx;
     const room = getRoom(g.roomId);
     const pal = PALETTES[zone];
-    const x0 = Math.max(0, Math.floor(this.cam.x / TILE) - 1);
-    const x1 = Math.min(room.w - 1, Math.ceil((this.cam.x + this.viewW) / TILE) + 1);
-    const y0 = Math.max(0, Math.floor(this.cam.y / TILE) - 1);
-    const y1 = Math.min(room.h - 1, Math.ceil((this.cam.y + this.viewH) / TILE) + 1);
+    const { x0, x1, y0, y1 } = visibleTileRange(this.cam.x, this.cam.y, this.viewW, this.viewH, room.w, room.h, 1, this.range);
     const open = gateOpen(g);
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {

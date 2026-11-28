@@ -1,4 +1,4 @@
-import { emptyInput, type InputFrame } from '../core/input';
+import { emptyInput, INPUT_KEYS, type InputFrame } from '../core/input';
 import type { AbilityId } from '../core/types';
 
 /** Actions de menu (hors gameplay). */
@@ -22,6 +22,12 @@ const KEYMAP: Record<string, keyof InputFrame> = {
 export class Controls {
   private keys = new Set<string>();
   private touch = emptyInput();
+  /** Appuis tactiles survenus depuis la dernière lecture (une tape plus courte qu'une image compte quand même). */
+  private touchTaps = emptyInput();
+  /** Touches enfoncées depuis la dernière lecture, même relâchées entre deux images. */
+  private keyTaps = new Set<string>();
+  /** Tampon réutilisé à chaque lecture (aucune allocation par image). */
+  private out = emptyInput();
   private menuQueue: (keyof MenuInput)[] = [];
   touchVisible = false;
   private root: HTMLElement | null = null;
@@ -36,12 +42,14 @@ export class Controls {
       if (e.code === 'Escape' || e.code === 'KeyP') this.menuQueue.push('pause');
       else if (e.code === 'KeyM' || e.code === 'Tab') this.menuQueue.push('map');
       this.keys.add(e.code);
+      this.keyTaps.add(e.code);
       if (KEYMAP[e.code] || e.code === 'Tab') e.preventDefault();
       this.onAnyInput();
     });
     target.addEventListener('keyup', (e) => this.keys.delete(e.code));
     target.addEventListener('blur', () => {
       this.keys.clear();
+      this.keyTaps.clear();
       this.touch = emptyInput();
     });
   }
@@ -57,14 +65,22 @@ export class Controls {
     this.menuQueue.push(m);
   }
 
+  /**
+   * État des commandes pour l'image à simuler. Le résultat est un tampon
+   * réutilisé : il faut le copier pour le conserver.
+   */
   read(): InputFrame {
-    const out = emptyInput();
-    for (const k of this.keys) {
-      const a = KEYMAP[k];
-      if (a) out[a] = true;
+    const out = this.out;
+    for (const k of INPUT_KEYS) out[k] = this.touch[k] || this.touchTaps[k];
+    for (const set of [this.keys, this.keyTaps]) {
+      for (const k of set) {
+        const a = KEYMAP[k];
+        if (a) out[a] = true;
+      }
     }
+    this.keyTaps.clear();
+    for (const k of INPUT_KEYS) this.touchTaps[k] = false;
     this.readGamepad(out);
-    for (const k of Object.keys(out) as (keyof InputFrame)[]) if (this.touch[k]) out[k] = true;
     return out;
   }
 
@@ -150,6 +166,7 @@ export class Controls {
         e.preventDefault();
         btn.setPointerCapture(e.pointerId);
         this.touch[act] = true;
+        this.touchTaps[act] = true;
         btn.classList.add('on');
         this.buzz(8);
         this.onAnyInput();

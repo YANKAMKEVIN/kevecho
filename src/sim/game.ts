@@ -1,5 +1,5 @@
 import { COMBAT, TILE } from '../core/constants';
-import { emptyInput, pressed, type InputFrame } from '../core/input';
+import { emptyInput, INPUT_KEYS, pressed, type InputFrame } from '../core/input';
 import type { BossId, GameState, Progress } from '../core/types';
 import { getRoom } from '../world/world';
 import { T } from '../world/tiles';
@@ -159,11 +159,14 @@ export interface StepOptions {
   ai?: boolean;
 }
 
+/** Tampon des appuis de l'image (réutilisé : pas d'allocation par image). */
+const PRESS = emptyInput();
+
 export function step(g: GameState, held: InputFrame, opts: StepOptions = {}): void {
   const ai = opts.ai !== false;
-  const press = pressed(held, g.prevInput);
-  g.prevInput = { ...held };
-  g.events = [];
+  const press = pressed(held, g.prevInput, PRESS);
+  for (const k of INPUT_KEYS) g.prevInput[k] = held[k];
+  g.events.length = 0;
   g.frame++;
   if (g.transitionFade > 0) g.transitionFade--;
   if (g.shake > 0) g.shake = Math.max(0, g.shake - 1);

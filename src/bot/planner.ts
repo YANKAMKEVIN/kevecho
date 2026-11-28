@@ -46,7 +46,7 @@ function key(g: GameState): string {
   return `${g.roomId}|${Math.round(p.x / 3)}|${Math.round(p.y / 3)}|${broken}|${p.onGround ? 1 : 0}|${p.wallDir}`;
 }
 
-type Policy = (frame: number, g: GameState) => InputFrame;
+export type Policy = (frame: number, g: GameState) => InputFrame;
 
 function i(partial: Partial<InputFrame>): InputFrame {
   return { ...emptyInput(), ...partial };
@@ -55,7 +55,7 @@ function i(partial: Partial<InputFrame>): InputFrame {
 const side = (d: -1 | 1): Partial<InputFrame> => (d < 0 ? { left: true } : { right: true });
 
 /** Génère les politiques candidates depuis l'état courant. */
-function policies(g: GameState): Policy[] {
+export function policies(g: GameState): Policy[] {
   const out: Policy[] = [];
   const p = g.player;
   const elan = has(g, 'elan');

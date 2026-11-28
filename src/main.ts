@@ -1,5 +1,6 @@
 import './style.css';
 import { AudioEngine } from './audio/audio';
+import { decodeReplay, maskInput } from './bot/replay';
 import { emptyInput, type InputFrame } from './core/input';
 import type { AbilityId, BossId, GameEvent, GameState } from './core/types';
 import { loadImages } from './render/assets';
@@ -38,7 +39,11 @@ class App {
   private frameEvents: GameEvent[] = [];
   private lastRoom = '';
   private lastMode = '';
-  private frameTimes: number[] = [];
+  /** Mesure de perf glissante (somme et nombre d'images), sans tableau à remplir. */
+  private perfSum = 0;
+  /** Compteurs de la boucle pour les tests : pas simulés, temps abandonné (onglet figé, retard rattrapé). */
+  private loop = { steps: 0, lostMs: 0, workMs: 0, frames: 0 };
+  private perfCount = 0;
   private dpr = 1;
   /** Entrées forcées (tests de bout en bout), prioritaires sur les contrôles. */
   scripted: InputFrame[] = [];
@@ -129,7 +134,7 @@ class App {
     return this.settings.touch === 'on' || (this.settings.touch === 'auto' && isTouchDevice());
   }
 
-  private start(slot: number, fresh: boolean): void {
+  private start(slot: number, fresh: boolean, seed?: number): void {
     this.slot = slot;
     let g: GameState | null = null;
     if (!fresh) {
@@ -137,7 +142,7 @@ class App {
       if (r.ok) g = gameFromProgress(r.progress);
     }
     if (!g) {
-      g = newGame((Date.now() & 0xffff) + 1);
+      g = newGame(seed ?? (Date.now() & 0xffff) + 1);
       this.store.save(slot, g.progress);
     }
     this.g = g;
@@ -216,8 +221,11 @@ class App {
 
   private frame(now: number): void {
     requestAnimationFrame((t) => this.frame(t));
-    const dt = Math.min(100, now - (this.last || now));
+    const raw = now - (this.last || now);
+    const dt = Math.min(100, raw);
     this.last = now;
+    this.loop.lostMs += raw - dt;
+    const t0 = performance.now();
     this.trackPerf(dt);
     this.handleMenus();
     const g = this.g;
@@ -225,7 +233,7 @@ class App {
       this.drawIdle();
       return;
     }
-    this.frameEvents = [];
+    this.frameEvents.length = 0;
     if (!this.paused) {
       this.acc += dt;
       let n = 0;
@@ -235,10 +243,16 @@ class App {
         n++;
         this.time++;
       }
-      if (n === 5) this.acc = 0;
+      this.loop.steps += n;
+      if (n === 5) {
+        this.loop.lostMs += this.acc;
+        this.acc = 0;
+      }
     }
     this.afterSteps(g);
     this.render(g);
+    this.loop.workMs += performance.now() - t0;
+    this.loop.frames++;
   }
 
   private afterSteps(g: GameState): void {
@@ -247,9 +261,9 @@ class App {
       this.hud.roomEntered(g);
       this.controls.syncAbilities(g.progress.abilities);
     }
-    if (this.frameEvents.some((e) => e.type === 'ability')) this.controls.syncAbilities(g.progress.abilities);
-    if (this.frameEvents.some((e) => e.type === 'hurt')) this.controls.buzz(40);
-    if (this.frameEvents.some((e) => e.type === 'boss_die' || e.type === 'slam')) this.controls.buzz(70);
+    if (this.hasEvent('ability')) this.controls.syncAbilities(g.progress.abilities);
+    if (this.hasEvent('hurt')) this.controls.buzz(40);
+    if (this.hasEvent('boss_die') || this.hasEvent('slam')) this.controls.buzz(70);
     this.audio.onEvents(this.frameEvents);
     this.audio.play(g.bossActive ? 'boss' : getRoom(g.roomId).def.zone);
     if (g.mode !== this.lastMode) {
@@ -265,6 +279,11 @@ class App {
       this.ui.ending(g);
     }
     this.ui.syncOverlay(g);
+  }
+
+  private hasEvent(type: GameEvent['type']): boolean {
+    for (const e of this.frameEvents) if (e.type === type) return true;
+    return false;
   }
 
   private render(g: GameState): void {
@@ -303,10 +322,11 @@ class App {
   /** Qualité automatique : baisse la résolution si l'appareil peine. */
   private trackPerf(dt: number): void {
     if (this.settings.quality !== 'auto' || !this.g || this.paused) return;
-    this.frameTimes.push(dt);
-    if (this.frameTimes.length < 120) return;
-    const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
-    this.frameTimes = [];
+    this.perfSum += dt;
+    if (++this.perfCount < 120) return;
+    const avg = this.perfSum / this.perfCount;
+    this.perfSum = 0;
+    this.perfCount = 0;
     if (avg > 22 && this.renderer.quality > 0.6) {
       this.renderer.quality = Math.max(0.6, this.renderer.quality - 0.2);
       this.renderer.particles.density = Math.max(0.4, this.renderer.particles.density - 0.3);
@@ -342,7 +362,27 @@ class App {
         this.controls.syncAbilities(this.g.progress.abilities);
       },
       save: () => this.persist(),
+      /** Rejoue une partie enregistrée d'un seul tenant (le rendu reprend ensuite). */
+      replay: (text: string) => {
+        const r = decodeReplay(text);
+        this.start(0, true, r.seed);
+        const g = this.g as GameState;
+        for (const m of r.masks) {
+          this.scripted.push(maskInput(m));
+          this.simulate(g);
+          this.frameEvents.length = 0;
+          if (g.mode === 'ending') break;
+        }
+        this.scripted = [];
+        this.controls.syncAbilities(g.progress.abilities);
+        return { mode: g.mode, frame: g.frame };
+      },
       quality: () => this.renderer.quality,
+      /**
+       * Copie des compteurs de la boucle, datée de la dernière image traitée :
+       * entre deux copies, les compteurs couvrent exactement l'écart de dates.
+       */
+      loop: () => ({ ...this.loop, now: this.last, paused: this.paused }),
     };
   }
 }

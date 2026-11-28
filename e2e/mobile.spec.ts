@@ -1,0 +1,113 @@
+import { expect, test, type Page } from '@playwright/test';
+import { boot, kev } from './kev';
+
+/** Toucher multipoint réel (Chrome DevTools Protocol), comme deux pouces sur l'écran. */
+async function touches(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  return async (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number; id: number }[]) => {
+    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p) => ({ x: p.x, y: p.y, id: p.id })) });
+  };
+}
+
+async function center(page: Page, sel: string): Promise<{ x: number; y: number }> {
+  const box = await page.locator(sel).boundingBox();
+  if (!box) throw new Error(`${sel} introuvable`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function play(page: Page): Promise<void> {
+  await boot(page);
+  await page.locator('#b-play').tap();
+  await expect(page.locator('.title-screen')).toHaveCount(0);
+  await expect(page.locator('.stick-zone')).toBeVisible();
+  await expect.poll(() => kev(page, (k) => k.state()?.player.onGround)).toBe(true);
+}
+
+test('une tape brève sur Saut fait sauter Lio', async ({ page }) => {
+  await play(page);
+  const y0 = await kev(page, (k) => k.state()?.player.y ?? 0);
+  await page.touchscreen.tap(...Object.values(await center(page, '.tb-jump')) as [number, number]);
+  await expect.poll(() => kev(page, (k) => (k.state()?.player.y ?? 0)), { timeout: 2000 }).toBeLessThan(y0 - 8);
+});
+
+test('deux pouces : joystick vers la droite et saut en même temps', async ({ page }) => {
+  await play(page);
+  const touch = await touches(page);
+  const zone = await page.locator('.stick-zone').boundingBox();
+  if (!zone) throw new Error('pas de joystick');
+  const s = { x: zone.x + 90, y: zone.y + zone.height - 90, id: 1 };
+  const j = { ...(await center(page, '.tb-jump')), id: 2 };
+  const x0 = await kev(page, (k) => k.state()?.player.x ?? 0);
+  await touch('touchStart', [s]);
+  await touch('touchMove', [{ ...s, x: s.x + 50 }]);
+  await touch('touchStart', [{ ...s, x: s.x + 50 }, j]);
+  let minVy = 0;
+  for (let i = 0; i < 10; i++) {
+    await page.waitForTimeout(40);
+    minVy = Math.min(minVy, await kev(page, (k) => k.state()?.player.vy ?? 0));
+  }
+  await touch('touchEnd', [{ ...s, x: s.x + 50 }]);
+  await touch('touchEnd', []);
+  expect(minVy).toBeLessThan(-3);
+  expect((await kev(page, (k) => k.state()?.player.x ?? 0)) - x0).toBeGreaterThan(30);
+});
+
+test('les boutons de capacité apparaissent quand on les obtient', async ({ page }) => {
+  await play(page);
+  await expect(page.locator('.tb-dash')).toBeHidden();
+  await expect(page.locator('.tb-echo')).toBeHidden();
+  await kev(page, (k) => k.grant(['elan']));
+  await expect(page.locator('.tb-dash')).toBeVisible();
+  await expect(page.locator('.tb-echo')).toBeHidden();
+  await kev(page, (k) => k.grant(['echo']));
+  await expect(page.locator('.tb-echo')).toBeVisible();
+});
+
+test('le bouton pause au doigt met le jeu en pause et cache les commandes', async ({ page }) => {
+  await play(page);
+  await page.locator('[data-menu="pause"]').tap();
+  await expect(page.locator('#b-resume')).toBeVisible();
+  await expect(page.locator('.stick-zone')).toBeHidden();
+  const f = await kev(page, (k) => k.state()?.frame ?? 0);
+  await page.waitForTimeout(300);
+  expect(await kev(page, (k) => k.state()?.frame ?? 0)).toBe(f);
+  await page.locator('#b-resume').tap();
+  await expect(page.locator('.stick-zone')).toBeVisible();
+});
+
+test('onglet caché : pause automatique, sauvegarde, et la simulation ne court pas', async ({ page }) => {
+  await play(page);
+  await kev(page, (k) => k.grant(['elan']));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.locator('#b-resume')).toBeVisible();
+  const f = await kev(page, (k) => k.state()?.frame ?? 0);
+  await page.waitForTimeout(400);
+  expect(await kev(page, (k) => k.state()?.frame ?? 0)).toBe(f);
+  const saved = await page.evaluate(() => localStorage.getItem('kevecho.save.0') ?? '');
+  expect(saved).toContain('"elan":true');
+});
+
+test('la résolution du canevas est plafonnée (devicePixelRatio ≤ 2)', async ({ page }) => {
+  await play(page);
+  const m = await page.evaluate(() => {
+    const c = document.getElementById('game') as HTMLCanvasElement;
+    return { cw: c.width, ch: c.height, w: innerWidth, h: innerHeight, dpr: devicePixelRatio };
+  });
+  expect(m.dpr).toBeGreaterThan(2); // Pixel 7 : 2,625
+  expect(m.cw).toBeLessThanOrEqual(m.w * 2 + 1);
+  expect(m.ch).toBeLessThanOrEqual(m.h * 2 + 1);
+  expect(m.cw).toBeGreaterThanOrEqual(m.w);
+});
+
+test('les commandes tactiles se cachent pendant un dialogue', async ({ page }) => {
+  await play(page);
+  await kev(page, (k) => k.teleport('sanct', 19 * 16 + 8, 14 * 16));
+  await page.waitForTimeout(200);
+  await kev(page, (k) => k.press([{ up: true }, {}]));
+  await expect(page.locator('.dialog')).toBeVisible();
+  await expect(page.locator('.stick-zone')).toBeHidden();
+});

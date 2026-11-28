@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runBotAsync } from '../../src/bot/bot';
+import { playReplay } from '../../src/bot/replay';
 import { newGame } from '../../src/sim/game';
 
 /**
@@ -17,5 +18,11 @@ describe('parcours complet automatisé', () => {
     expect(Object.keys(g.progress.bosses).sort()).toEqual(['fondeur', 'gardien', 'leviathan', 'reine', 'sourdine']);
     // Un joueur humain mettrait bien plus ; le bot doit rester sous 45 minutes de jeu.
     expect(r.frames).toBeLessThan(60 * 60 * 45);
+    // Déterminisme : rejouer les mêmes entrées depuis la même graine redonne la même partie.
+    const again = newGame(7);
+    const rep = playReplay(again, { seed: 7, masks: r.masks });
+    expect(rep.finished).toBe(true);
+    expect(again.frame).toBe(g.frame);
+    expect(again.progress).toEqual(g.progress);
   });
 });
