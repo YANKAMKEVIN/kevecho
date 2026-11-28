@@ -34,7 +34,7 @@ Lio, petite sonneuse de cloches, descend dans Résonance, une cité engloutie so
 - Simulation déterministe à pas fixe (60 Hz), état sérialisable, générateur pseudo-aléatoire à graine.
 - Code découpé par domaine : `core` (constantes, entrées), `world` (salles, tuiles), `sim` (joueur, ennemis, boss, combat, interactions), `render` (décor, sprites, particules, interface en jeu), `audio`, `save`, `ui`, `bot`.
 - Sauvegarde versionnée : enveloppe `{ v, savedAt, checksum, data }`, migrations, nettoyage des données, copie de secours automatique, 3 emplacements.
-- Mobile : contrôles tactiles adaptés aux capacités acquises, vibrations, mise à l'échelle par recouvrement, qualité automatique qui baisse la résolution si l'appareil peine, invitation à tourner l'écran.
+- Mobile : contrôles tactiles adaptés aux capacités acquises (une tape plus brève qu'une image compte quand même), vibrations, mise à l'échelle par recouvrement, devicePixelRatio plafonné à 2, pause automatique quand l'onglet est caché, seule la partie visible des tuiles est dessinée, boucle sans allocation par image, qualité automatique qui baisse la résolution si l'appareil peine, invitation à tourner l'écran.
 - Les illustrations sont facultatives : chaque image manquante a un rendu procédural de repli.
 
 ## Tests
@@ -42,13 +42,17 @@ Lio, petite sonneuse de cloches, descend dans Résonance, une cité engloutie so
 ```bash
 npm ci
 npm run typecheck   # TypeScript strict
-npm run lint        # ESLint
-npm test            # Vitest : monde, physique, combat, boss, passages, sauvegarde, réglages, parcours complet
+npm run lint        # ESLint (src, tests, scripts, e2e)
+npm test            # Vitest : monde, physique, collisions, combat, boss, passages, progression, sauvegarde, perf, rejeu, parcours complet
 npm run build
-npm run e2e         # Playwright : ordinateur et mobile
+npm run e2e         # Playwright : ordinateur et mobile (PW_PORT pour changer de port)
 ```
 
-Le test `tests/bot/playthrough.test.ts` lance un bot qui joue la partie entière avec de vraies entrées de manette (planification A* sur la simulation réelle, combat par anticipation) et vérifie qu'il atteint la fin. La CI bloque la publication si une étape échoue.
+- **Parcours complet par le bot** : `tests/bot/playthrough.test.ts` lance un bot qui joue la partie entière avec de vraies entrées de manette (planification A* sur la simulation réelle, combat par anticipation) et vérifie qu'il atteint la fin, puis que rejouer ses entrées redonne exactement la même partie.
+- **Rejeu enregistré** : `tests/bot/partie-complete.replay` contient les entrées d'une partie complète. Il est rejoué en moins d'une seconde dans Vitest, et dans le vrai bundle par Playwright jusqu'à l'écran de fin. Après un changement volontaire de gameplay ou de niveau, on le réenregistre avec `npm run replay:record`.
+- **Analyse de progression** (`src/world/analysis`) : un modèle de déplacement à l'échelle des tuiles, borné par la vraie physique et volontairement généreux, vérifie que chaque capacité ouvre exactement la suite prévue, qu'aucun ordre de progression ne mène à une impasse et qu'aucune position atteignable n'est un piège sans retour.
+
+La CI bloque la publication si une étape échoue.
 
 ## Licence
 
