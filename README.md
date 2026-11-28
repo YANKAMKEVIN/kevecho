@@ -44,15 +44,19 @@ npm ci
 npm run typecheck   # TypeScript strict
 npm run lint        # ESLint (src, tests, scripts, e2e)
 npm test            # Vitest : monde, physique, collisions, combat, boss, passages, progression, sauvegarde, perf, rejeu, parcours complet
+npm run test:unit   # la même chose sans le bot (rapide)
+npm run test:bot    # le bot et le rejeu enregistré seuls
 npm run build
 npm run e2e         # Playwright : ordinateur et mobile (PW_PORT pour changer de port)
 ```
 
 - **Parcours complet par le bot** : `tests/bot/playthrough.test.ts` lance un bot qui joue la partie entière avec de vraies entrées de manette (planification A* sur la simulation réelle, combat par anticipation) et vérifie qu'il atteint la fin, puis que rejouer ses entrées redonne exactement la même partie.
 - **Rejeu enregistré** : `tests/bot/partie-complete.replay` contient les entrées d'une partie complète. Il est rejoué en moins d'une seconde dans Vitest, et dans le vrai bundle par Playwright jusqu'à l'écran de fin. Après un changement volontaire de gameplay ou de niveau, on le réenregistre avec `npm run replay:record`.
-- **Analyse de progression** (`src/world/analysis`) : un modèle de déplacement à l'échelle des tuiles, borné par la vraie physique et volontairement généreux, vérifie que chaque capacité ouvre exactement la suite prévue, qu'aucun ordre de progression ne mène à une impasse et qu'aucune position atteignable n'est un piège sans retour.
+- **Analyse de progression** (`src/world/analysis`) : un modèle de déplacement à l'échelle des tuiles, borné par la vraie physique et volontairement généreux, vérifie que chaque capacité ouvre exactement la suite prévue, qu'aucun ordre de progression ne mène à une impasse et qu'aucune position atteignable n'est un piège sans retour. Il tient compte du rebond sur les ennemis : chaque type d'ennemi a une zone de présence tirée de son comportement (le sporelin, par exemple, ne bouge que si Lio passe à moins de 170 px). Le seul raccourci trouvé, prendre l'Agrippe avant le Gardien en attirant le sporelin du Gouffre des Spores dans les pics, est confirmé avec le vrai moteur dans `tests/pogo.test.ts`.
+- **Cadence** : la simulation reste à 60 pas par seconde quelle que soit la fréquence de l'écran (30 et 120 Hz simulés) ; la mesure retire le temps abandonné quand le navigateur gèle, pour ne pas échouer sur une machine chargée.
+- **Mesure de perf** (`e2e/perf.spec.ts`) : temps de calcul par image, images par seconde et 95e centile dans une salle peuplée, sans ralentissement puis processeur ralenti ×4. Les chiffres vont dans `test-results/perf-*.json`, dans le résumé du job CI et en artefact `perf`.
 
-La CI bloque la publication si une étape échoue.
+La CI (types, lint, tests, build ; bot dans un job à part ; e2e) bloque la publication si une étape échoue.
 
 ## Licence
 

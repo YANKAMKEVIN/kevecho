@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   qualite:
-    name: Types, lint, tests, bot, build
+    name: Types, lint, tests, build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -23,12 +23,26 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:unit
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist
+
+  bot:
+    # Job à part : le bot joue la partie complète (le plus long), en parallèle des autres vérifications.
+    name: Bot (partie complète) et rejeu enregistré
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:bot
 
   e2e:
     name: Parcours navigateur (ordinateur + mobile)
@@ -45,3 +59,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm run e2e
+      - name: Mesures de perf
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf
+          path: test-results/perf-*.json
+          if-no-files-found: warn
