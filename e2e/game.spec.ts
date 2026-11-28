@@ -1,29 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-interface Kev {
-  state(): { mode: string; roomId: string; frame: number; player: { x: number; hp: number }; progress: { abilities: Record<string, boolean>; visited: Record<string, boolean> } } | null;
-  ui(): string;
-  start(slot?: number, fresh?: boolean): void;
-  press(frames: Record<string, boolean>[]): void;
-  teleport(room: string, x: number, feetY: number): void;
-  grant(abilities: string[], bosses?: string[]): void;
-  save(): void;
-}
-
-async function kev<T>(page: Page, fn: (k: Kev) => T): Promise<T> {
-  return page.evaluate(`(${fn.toString()})(window.__kev)`) as Promise<T>;
-}
-
-async function boot(page: Page): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  await page.goto('./');
-  await expect(page.locator('.title-screen')).toBeVisible();
-  return errors;
-}
+import { expect, test } from '@playwright/test';
+import { boot, kev, realErrors } from './kev';
 
 test('écran titre puis nouvelle partie', async ({ page }) => {
   const errors = await boot(page);
@@ -32,7 +8,7 @@ test('écran titre puis nouvelle partie', async ({ page }) => {
   await expect(page.locator('.title-screen')).toHaveCount(0);
   await expect.poll(() => kev(page, (k) => k.state()?.frame ?? 0)).toBeGreaterThan(30);
   expect(await kev(page, (k) => k.state()?.roomId)).toBe('sanct');
-  expect(errors.filter((e) => !e.includes('404') && !e.includes('Failed to load'))).toEqual([]);
+  expect(realErrors(errors)).toEqual([]);
 });
 
 test('la boucle tourne à 60 images par seconde de simulation', async ({ page }) => {
