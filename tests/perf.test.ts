@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { decodeReplay, playReplay } from '../src/bot/replay';
+import { newGame } from '../src/sim/game';
 import { TILE, VIEW_H, VIEW_W } from '../src/core/constants';
 import { input } from '../src/core/input';
 import { step } from '../src/sim/game';
@@ -89,5 +92,19 @@ describe('commandes : appuis brefs', () => {
     expect(c.read().right).toBe(true);
     w.key('keyup', 'ArrowRight');
     expect(c.read().right).toBe(false);
+  });
+});
+
+describe('perf : coût de la simulation', () => {
+  it('la partie complète rejouée coûte moins de 0,25 ms par pas (budget : 16,7 ms par image)', () => {
+    const replay = decodeReplay(readFileSync(new URL('./bot/partie-complete.replay', import.meta.url), 'utf8'));
+    const g = newGame(replay.seed);
+    const t0 = performance.now();
+    const r = playReplay(g, replay);
+    const perStep = (performance.now() - t0) / r.frames;
+    console.log(`simulation : ${(perStep * 1000).toFixed(1)} µs par pas sur ${r.frames} pas`);
+    expect(r.finished).toBe(true);
+    // Mesuré vers 6 µs ; un seuil large garde le test stable sur une machine chargée.
+    expect(perStep).toBeLessThan(0.25);
   });
 });
