@@ -1,6 +1,7 @@
 import type { AbilityId, BossId, Progress } from '../core/types';
-import { newProgress } from '../sim/game';
-import { allRooms } from '../world/world';
+import { newProgress, START_ROOM } from '../sim/game';
+import { spawnPos } from '../sim/roomload';
+import { allRooms, getRoom } from '../world/world';
 
 /**
  * Sauvegarde versionnée et robuste :
@@ -84,6 +85,28 @@ function num(v: unknown, def: number, min: number, max: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
 }
 
+/** Positions exactes des cloches de repos d'une salle (pieds de Lio). */
+function bellsOf(roomId: string): { x: number; y: number }[] {
+  const n = getRoom(roomId).spawns.filter((sp) => sp.ch === 'S').length;
+  return Array.from({ length: n }, (_, i) => spawnPos(roomId, 'S', i) as { x: number; y: number });
+}
+
+/**
+ * Le point de réapparition doit être une vraie cloche : sinon (salle inconnue,
+ * salle sans cloche, coordonnées absentes ou trafiquées, ancienne version sans
+ * coordonnées) on revient à une cloche connue au lieu de faire apparaître Lio
+ * dans la roche.
+ */
+function bellSpot(room: unknown, x: unknown, y: unknown): { room: string; x: number; y: number } {
+  const known = typeof room === 'string' && allRooms().some((r) => r.id === room);
+  const bells = known ? bellsOf(room) : [];
+  const exact = bells.find((b) => typeof x === 'number' && typeof y === 'number' && Math.abs(b.x - x) < 1 && Math.abs(b.y - y) < 1);
+  if (exact) return { room: room as string, ...exact };
+  if (bells[0]) return { room: room as string, ...bells[0] };
+  const start = bellsOf(START_ROOM)[0] as { x: number; y: number };
+  return { room: START_ROOM, ...start };
+}
+
 /** Valide et répare une progression (les champs invalides reprennent leur valeur par défaut). */
 export function sanitize(raw: unknown): Progress {
   const base = newProgress();
@@ -98,8 +121,7 @@ export function sanitize(raw: unknown): Progress {
   }
   const talked: Record<string, number> = {};
   if (isObj(raw.talked)) for (const [k, v] of Object.entries(raw.talked)) talked[k] = num(v, 0, 0, 9999);
-  const bellRoom = typeof raw.bellRoom === 'string' && roomIds.has(raw.bellRoom) ? raw.bellRoom : base.bellRoom;
-  const validBell = bellRoom === raw.bellRoom;
+  const bell = bellSpot(raw.bellRoom, raw.bellX, raw.bellY);
   return {
     abilities: trueMap(raw.abilities, ABILITIES),
     bosses: trueMap(raw.bosses, BOSSES),
@@ -110,9 +132,9 @@ export function sanitize(raw: unknown): Progress {
     shop: trueMap(raw.shop),
     notes: Math.floor(num(raw.notes, 0, 0, 999999)),
     maxHp: Math.floor(num(raw.maxHp, base.maxHp, base.maxHp, 20)),
-    bellRoom,
-    bellX: validBell ? num(raw.bellX, base.bellX, 0, 4000) : base.bellX,
-    bellY: validBell ? num(raw.bellY, base.bellY, 0, 4000) : base.bellY,
+    bellRoom: bell.room,
+    bellX: bell.x,
+    bellY: bell.y,
     playFrames: Math.floor(num(raw.playFrames, 0, 0, Number.MAX_SAFE_INTEGER)),
     deaths: Math.floor(num(raw.deaths, 0, 0, 999999)),
     talked,
