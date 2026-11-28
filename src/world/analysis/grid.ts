@@ -68,6 +68,11 @@ export function spawnCell(grid: WorldGrid, roomId: string, ch: string): { x: num
 export interface Kit {
   abilities: Partial<Record<AbilityId, boolean>>;
   bosses: Partial<Record<BossId, boolean>>;
+  /**
+   * Cases (pieds de Lio) d'où un rebond sur ennemi est possible, voir
+   * `pogoCells`. Absent : le modèle ignore le rebond.
+   */
+  pogo?: Uint8Array;
 }
 
 /**

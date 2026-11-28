@@ -29,10 +29,15 @@ export const RISE_SIDE = Math.ceil((PHYS.runSpeed * (-PHYS.jumpVel / PHYS.gravit
  */
 export const UP_TRANSITION_VY = 8.2;
 export const UP_TRANSITION_ROWS = Math.ceil((UP_TRANSITION_VY * UP_TRANSITION_VY) / (2 * PHYS.gravity) / TILE);
+/**
+ * Rebond sur un ennemi (coup vers le bas ou plongeon) : relance la montée à
+ * 6,6 px/frame et rend ruée et double saut. Arrondi vers le haut.
+ */
+export const POGO_ROWS = Math.ceil((PHYS.pogoVel * PHYS.pogoVel) / (2 * PHYS.gravity) / TILE);
 /** Portée de la ruée, en tuiles. */
 export const DASH_TILES = Math.ceil((PHYS.dashSpeed * PHYS.dashFrames) / TILE);
 
-const MAX_B = Math.max(JUMP_ROWS, AIR_JUMP_ROWS, WALL_JUMP_ROWS, UP_TRANSITION_ROWS);
+const MAX_B = Math.max(JUMP_ROWS, AIR_JUMP_ROWS, WALL_JUMP_ROWS, UP_TRANSITION_ROWS, POGO_ROWS);
 const MAX_R = RISE_SIDE;
 const K_CAP = 12;
 
@@ -73,6 +78,8 @@ export class Reach {
   private readonly sup: Uint8Array;
   private readonly wall: Uint8Array;
   private readonly breakBelow: Uint8Array;
+  /** Cases où un rebond sur ennemi est possible (vide si le modèle l'ignore). */
+  private readonly pogo: Uint8Array;
   private readonly best: Int8Array;
   private readonly bestStamp: Uint16Array;
   private readonly standStamp: Uint16Array;
@@ -93,6 +100,7 @@ export class Reach {
     this.sup = new Uint8Array(n);
     this.wall = new Uint8Array(n);
     this.breakBelow = new Uint8Array(n);
+    this.pogo = kit.pogo ?? new Uint8Array(n);
     let m = 0;
     for (let c = w; c < n - w; c++) {
       if ((grid.room[c] ?? -1) < 0) continue;
@@ -250,6 +258,7 @@ export class Reach {
         }
       }
       if (dash) dashFrom(c, aj);
+      if (this.pogo[c]) push(c, rise(POGO_ROWS, MAX_R), dash0, aj0);
       if (aj) push(c, rise(AIR_JUMP_ROWS, MAX_R), dash, 0);
       if (this.agrippe && this.wall[c]) push(c, rise(WALL_JUMP_ROWS, MAX_R), dash0, aj);
     }

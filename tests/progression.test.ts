@@ -4,7 +4,7 @@ import { input } from '../src/core/input';
 import { TILE } from '../src/core/constants';
 import type { AbilityId, GameState } from '../src/core/types';
 import { analyseProgression, deadEnds, INTENDED_ORDER } from '../src/world/analysis/progression';
-import { AIR_JUMP_ROWS, DASH_TILES, JUMP_ROWS, RISE_SIDE, UP_TRANSITION_ROWS, WALL_JUMP_ROWS } from '../src/world/analysis/reach';
+import { AIR_JUMP_ROWS, DASH_TILES, JUMP_ROWS, POGO_ROWS, RISE_SIDE, UP_TRANSITION_ROWS, WALL_JUMP_ROWS } from '../src/world/analysis/reach';
 import { setup } from './helpers';
 
 /**
@@ -23,6 +23,7 @@ describe('analyse de progression', () => {
     expect(RISE_SIDE).toBe(3);
     expect(DASH_TILES).toBe(4);
     expect(UP_TRANSITION_ROWS).toBe(6);
+    expect(POGO_ROWS).toBe(4);
   });
 
   it("la partie se termine dans l'ordre prévu", () => {
@@ -30,9 +31,24 @@ describe('analyse de progression', () => {
     expect(report.order).toEqual([...INTENDED_ORDER]);
   });
 
-  it('chaque capacité ouvre exactement la suite prévue (pas de raccourci)', () => {
-    // Seule liberté : le Léviathan peut être affronté avant de prendre l'Envol.
+  it('chaque capacité ouvre exactement la suite prévue, au rebond près', () => {
+    // Libertés : le Léviathan peut être affronté avant de prendre l'Envol, et
+    // l'Agrippe peut être prise avant le Gardien en attirant le sporelin du
+    // Gouffre des Spores dans les pics pour rebondir dessus (voir tests/pogo.test.ts).
     expect(report.stages.map((s) => [...s.available].sort())).toEqual([
+      ['agrippe', 'gardien'],
+      ['agrippe'],
+      ['reine'],
+      ['envol', 'leviathan'],
+      ['leviathan'],
+      ['fondeur'],
+      ['sourdine'],
+    ]);
+  });
+
+  it('sans rebond sur les ennemis, aucun raccourci', () => {
+    const plain = analyseProgression(INTENDED_ORDER, { pogo: false, traps: false });
+    expect(plain.stages.map((s) => [...s.available].sort())).toEqual([
       ['gardien'],
       ['agrippe'],
       ['reine'],
@@ -58,6 +74,10 @@ describe('analyse de progression', () => {
     const r = deadEnds();
     expect(r.explored).toBeGreaterThanOrEqual(INTENDED_ORDER.length + 1);
     expect(r.deadEnds).toEqual([]);
+  });
+
+  it('ni impasse pour qui ne rebondit jamais sur les ennemis', () => {
+    expect(deadEnds({ pogo: false }).deadEnds).toEqual([]);
   });
 });
 

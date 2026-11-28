@@ -1,5 +1,6 @@
 import type { AbilityId, BossId } from '../../core/types';
 import { allRooms } from '../world';
+import { pogoCells } from './enemies';
 import { spawnCell, worldGrid, type Kit, type WorldGrid } from './grid';
 import { Reach } from './reach';
 
@@ -100,14 +101,36 @@ export function startCell(grid: WorldGrid, reach: Reach): number {
   return s;
 }
 
+export interface AnalysisOptions {
+  /** Chercher les pièges sans retour (le plus coûteux). Vrai par défaut. */
+  traps?: boolean;
+  /** Modéliser le rebond sur les ennemis. Vrai par défaut. */
+  pogo?: boolean;
+}
+
 /** Analyse d'une étape : ce qui est atteignable avec les étapes `done` franchies. */
-export function analyseStage(done: ReadonlySet<string>, opts: { traps?: boolean } = {}): StageReport {
+export function analyseStage(done: ReadonlySet<string>, opts: AnalysisOptions = {}): StageReport {
   const grid = worldGrid();
   const all = milestones();
-  const reach = new Reach(grid, kitOf(done, all));
-  const home = startCell(grid, reach);
-  const touched = new Uint8Array(grid.tiles.length);
-  const { landed } = reach.search(home, { explore: true, touch: (c) => (touched[c] = 1) });
+  const kit = kitOf(done, all);
+  // Point fixe : où Lio passe décide où les ennemis peuvent être attirés,
+  // donc où elle peut rebondir, donc où elle passe.
+  let touched = new Uint8Array(grid.tiles.length);
+  let count = -1;
+  let reach: Reach;
+  let home: number;
+  let landed: number[];
+  for (;;) {
+    if (opts.pogo !== false) kit.pogo = pogoCells(grid, kit, touched);
+    reach = new Reach(grid, kit);
+    home = startCell(grid, reach);
+    const t = new Uint8Array(grid.tiles.length);
+    landed = reach.search(home, { explore: true, touch: (c) => (t[c] = 1) }).landed;
+    touched = t;
+    const n = t.reduce((a, v) => a + v, 0);
+    if (n === count || opts.pogo === false) break;
+    count = n;
+  }
   const stood = [home, ...landed];
   const rooms = new Set(stood.map((c) => grid.roomIds[grid.room[c] ?? -1] ?? '?'));
   const traps: Record<string, number> = {};
@@ -126,7 +149,7 @@ export function analyseStage(done: ReadonlySet<string>, opts: { traps?: boolean 
  * avec les capacités acquises, puis franchit la prochaine étape de l'ordre
  * prévu (ou, à défaut, la première accessible).
  */
-export function analyseProgression(order: readonly string[] = INTENDED_ORDER, opts: { traps?: boolean } = {}): ProgressionReport {
+export function analyseProgression(order: readonly string[] = INTENDED_ORDER, opts: AnalysisOptions = {}): ProgressionReport {
   const total = milestones().length;
   const done = new Set<string>();
   const stages: StageReport[] = [];
@@ -146,7 +169,7 @@ export function analyseProgression(order: readonly string[] = INTENDED_ORDER, op
  * d'étapes franchies à partir desquels plus rien n'est accessible alors que
  * la partie n'est pas finie.
  */
-export function deadEnds(): { explored: number; deadEnds: string[][] } {
+export function deadEnds(opts: AnalysisOptions = {}): { explored: number; deadEnds: string[][] } {
   const total = milestones().length;
   const seen = new Set<string>();
   const out: string[][] = [];
@@ -155,7 +178,7 @@ export function deadEnds(): { explored: number; deadEnds: string[][] } {
     if (seen.has(key)) return;
     seen.add(key);
     if (done.size === total) return;
-    const st = analyseStage(done, { traps: false });
+    const st = analyseStage(done, { ...opts, traps: false });
     if (st.available.length === 0) out.push([...done].sort());
     for (const m of st.available) visit(new Set([...done, m]));
   };
