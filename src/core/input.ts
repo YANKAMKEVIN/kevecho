@@ -24,8 +24,7 @@ export function input(partial: Partial<InputFrame>): InputFrame {
 }
 
 /** Boutons pressés cette frame (front montant). */
-export function pressed(cur: InputFrame, prev: InputFrame): InputFrame {
-  const out = emptyInput();
+export function pressed(cur: InputFrame, prev: InputFrame, out: InputFrame = emptyInput()): InputFrame {
   for (const k of INPUT_KEYS) out[k] = cur[k] && !prev[k];
   return out;
 }
