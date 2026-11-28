@@ -6,6 +6,7 @@ import { allRooms, getRoom, roomAtCell, roomOrigin } from '../world/world';
 import { T } from '../world/tiles';
 import { fightStep, nearestEnemy } from './fight';
 import { plan, type Goal, type Plan } from './planner';
+import { inputMask } from './replay';
 
 /** Graphe des salles : voisins par ouvertures, avec le point de passage. */
 interface Exit { to: string; x: number; y: number }
@@ -230,7 +231,14 @@ export class Bot {
   }
 }
 
-export interface RunResult { finished: boolean; frames: number; deaths: number; log: string[] }
+export interface RunResult {
+  finished: boolean;
+  frames: number;
+  deaths: number;
+  log: string[];
+  /** Entrées jouées, image par image (pour enregistrer un rejeu). */
+  masks: number[];
+}
 
 /**
  * Partie complète pilotée par le bot (sans rendu), découpée en tranches :
@@ -242,6 +250,7 @@ export function* botRun(g: GameState, maxFrames: number, onProgress?: (g: GameSt
   bot.log = (m) => log.push(`[${g.frame}] ${m}`);
   let lastObj = '';
   let lastRoom = '';
+  const masks: number[] = [];
   for (let f = 0; f < maxFrames; f++) {
     const obj = bot.objective(g);
     if (!obj) break;
@@ -254,10 +263,12 @@ export function* botRun(g: GameState, maxFrames: number, onProgress?: (g: GameSt
       lastRoom = g.roomId;
       log.push(`[${g.frame}] salle ${g.roomId} (pv ${g.player.hp}/${g.progress.maxHp})`);
     }
-    step(g, bot.next(g));
+    const inp = bot.next(g);
+    masks.push(inputMask(inp));
+    step(g, inp);
     if (f % chunk === chunk - 1) yield;
   }
-  return { finished: g.mode === 'ending', frames: g.frame, deaths: g.progress.deaths, log };
+  return { finished: g.mode === 'ending', frames: g.frame, deaths: g.progress.deaths, log, masks };
 }
 
 /** Lance une partie complète d'un seul tenant. */

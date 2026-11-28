@@ -9,11 +9,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src tests",
+    "lint": "eslint src tests scripts e2e",
     "test": "vitest run",
     "test:bot": "vitest run tests/bot",
     "e2e": "playwright test --trace off",
-    "ci": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "ci": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "replay:record": "vite-node scripts/record-replay.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.56",
