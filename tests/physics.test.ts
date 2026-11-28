@@ -106,3 +106,101 @@ describe('physique de Lio', () => {
     expect(JSON.stringify(a)).toEqual(JSON.stringify(b));
   });
 });
+
+describe('physique fine', () => {
+  /** Frames d'un saut complet, du décollage à l'atterrissage. */
+  const airtime = (): number => {
+    const g = setup();
+    run(g, 1, { jump: true });
+    let f = 1;
+    while (!g.player.onGround && f < 200) {
+      run(g, 1, { jump: true });
+      f++;
+    }
+    return f;
+  };
+
+  it('mémorise un appui sur Saut juste avant l’atterrissage (tampon)', () => {
+    const F = airtime();
+    const bounce = (early: number): boolean => {
+      const g = setup();
+      run(g, 1, { jump: true });
+      run(g, F - 1 - early, { jump: true });
+      run(g, 1, {}); // relâche
+      tap(g, { jump: true }, 0); // nouvel appui pendant la chute
+      let jumped = false;
+      for (let i = 0; i < early + 4; i++) {
+        run(g, 1, {});
+        if (g.player.vy < -3) jumped = true;
+      }
+      return jumped;
+    };
+    expect(bounce(4)).toBe(true);
+    expect(bounce(PHYS.jumpBufferFrames + 6)).toBe(false);
+  });
+
+  /** Pied de la Cheminée de Mycélium, collé à la paroi droite (pleine jusqu'en haut). */
+  const chimney = (abilities: ('agrippe')[] = []) => setup({ room: 'fon4', x: 17 * TILE + 4, feet: 30 * TILE, abilities });
+
+  it('glisse le long d’un mur sans dépasser la vitesse de glissade (Agrippe)', () => {
+    const g = chimney(['agrippe']);
+    run(g, 20, { right: true, jump: true });
+    let maxVy = 0;
+    for (let i = 0; i < 30 && !g.player.onGround; i++) {
+      run(g, 1, { right: true });
+      if (g.player.wallDir !== 0) maxVy = Math.max(maxVy, g.player.vy);
+    }
+    expect(maxVy).toBeGreaterThan(0);
+    expect(maxVy).toBeLessThanOrEqual(PHYS.wallSlideMax + 1e-9);
+  });
+
+  it('le saut mural repousse loin du mur et relance la montée', () => {
+    const g = chimney(['agrippe']);
+    run(g, 22, { right: true, jump: true });
+    run(g, 6, { right: true });
+    expect(g.player.wallDir).toBe(1);
+    const x0 = g.player.x;
+    run(g, 1, { right: true, jump: true });
+    expect(g.player.vy).toBeLessThan(-6);
+    expect(g.player.vx).toBeLessThan(0);
+    run(g, PHYS.wallJumpLock - 1, { right: true, jump: true });
+    expect(x0 - g.player.x).toBeGreaterThan(PHYS.wallJumpVx * (PHYS.wallJumpLock - 2));
+  });
+
+  it('sans l’Agrippe, pas de glissade ni de saut mural', () => {
+    const g = chimney();
+    run(g, 22, { right: true, jump: true });
+    run(g, 6, { right: true });
+    expect(g.player.onGround).toBe(false);
+    expect(g.player.wallDir).toBe(0);
+    run(g, 1, { right: true, jump: true });
+    expect(g.player.vy).toBeGreaterThan(0);
+  });
+
+  it('une seule ruée aérienne par saut, rendue à l’atterrissage', () => {
+    // Chute dans la Cheminée de Mycélium : assez longue pour retenter une ruée.
+    const g = setup({ room: 'fon4', x: 15 * TILE, feet: 4 * TILE, abilities: ['elan'] });
+    run(g, 2, {});
+    expect(g.player.onGround).toBe(false);
+    tap(g, { dash: true }, 0);
+    expect(g.player.dashTimer).toBeGreaterThan(0);
+    expect(g.player.canAirDash).toBe(false);
+    run(g, PHYS.dashFrames + PHYS.dashCooldown + 1, {});
+    expect(g.player.onGround).toBe(false);
+    tap(g, { dash: true }, 0);
+    expect(g.player.dashTimer).toBe(0);
+    run(g, 120, {});
+    expect(g.player.onGround).toBe(true);
+    expect(g.player.canAirDash).toBe(true);
+  });
+
+  it('la vitesse de chute est plafonnée', () => {
+    const g = setup({ room: 'fon4', x: 15 * TILE, feet: 4 * TILE });
+    let max = 0;
+    for (let i = 0; i < 60; i++) {
+      run(g, 1, {});
+      max = Math.max(max, g.player.vy);
+    }
+    expect(max).toBeLessThanOrEqual(PHYS.maxFall);
+  });
+});
