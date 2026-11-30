@@ -1,6 +1,6 @@
 {
   "name": "kevecho",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Résonance - metroidvania 2D peint à la main, jouable sur ordinateur et mobile",
@@ -19,7 +19,9 @@
     "mobile:icones": "node mobile/icones.mjs",
     "mobile:apk": "npm run mobile:sync && cd android && ./gradlew --no-daemon assembleRelease",
     "mobile:test": "node e2e/android.mjs",
-    "replay:record": "vite-node scripts/record-replay.ts"
+    "replay:record": "vite-node scripts/record-replay.ts",
+    "mobile:ios": "npm run build && node mobile/check-dist.mjs && cap sync ios && node mobile/ios.mjs",
+    "mobile:icones-ios": "node mobile/icones-ios.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
@@ -35,6 +37,7 @@
   "dependencies": {
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",
-    "@capacitor/core": "8.6.3"
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
   }
 }
