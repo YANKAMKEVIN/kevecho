@@ -127,8 +127,13 @@ test('les commandes tactiles se cachent pendant un dialogue', async ({ page }) =
   await expect(page.locator('.stick-zone')).toBeHidden();
 });
 
-/** Plus petite dimension des éléments visibles de `sel`. */
+/**
+ * Plus petite dimension des éléments visibles de `sel`, mesurée une fois les animations
+ * d'entrée terminées : pendant `rise` (translateY), getBoundingClientRect passe par une
+ * matrice flottante et une cible de 24 px peut ressortir à 23,99998 px.
+ */
 async function smallest(page: Page, sel: string): Promise<number> {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
   return page.evaluate((s) => {
     let min = Infinity;
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(s))) {
