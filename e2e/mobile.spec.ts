@@ -111,3 +111,43 @@ test('les commandes tactiles se cachent pendant un dialogue', async ({ page }) =
   await expect(page.locator('.dialog')).toBeVisible();
   await expect(page.locator('.stick-zone')).toBeHidden();
 });
+
+/** Plus petite dimension des éléments visibles de `sel`. */
+async function smallest(page: Page, sel: string): Promise<number> {
+  return page.evaluate((s) => {
+    let min = Infinity;
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(s))) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) min = Math.min(min, r.width, r.height);
+    }
+    return min;
+  }, sel);
+}
+
+test('les cibles tactiles font au moins 44 px (jeu, pause, options, boutique)', async ({ page }) => {
+  await play(page);
+  expect(await smallest(page, '.tb, .tb-small')).toBeGreaterThanOrEqual(44);
+  await page.locator('[data-menu="pause"]').tap();
+  await expect(page.locator('#b-resume')).toBeVisible();
+  expect(await smallest(page, '.screen .btn')).toBeGreaterThanOrEqual(44);
+  await page.locator('#b-options').tap();
+  await expect(page.locator('[data-cycle="touch"]')).toBeVisible();
+  expect(await smallest(page, '.screen .btn, .toggle')).toBeGreaterThanOrEqual(24);
+  expect(await smallest(page, '.screen .btn')).toBeGreaterThanOrEqual(44);
+  await page.locator('[data-cycle="quality"]').tap();
+  await expect(page.locator('[data-cycle="quality"]')).toHaveAttribute('aria-label', 'Qualité graphique : Haute');
+  await page.locator('#b-back').tap();
+  await page.locator('#b-resume').tap();
+  await page.evaluate(() => {
+    const g = (window as unknown as { __kev: { state(): { mode: string; progress: { notes: number } } } }).__kev.state();
+    g.progress.notes = 999;
+    g.mode = 'shop';
+  });
+  await expect(page.locator('.shop-item').first()).toBeVisible();
+  expect(await smallest(page, '.shop-item button, #b-close')).toBeGreaterThanOrEqual(44);
+  await page.locator('[data-buy]').first().tap();
+  await expect.poll(() => page.evaluate(() => Object.keys((window as unknown as { __kev: { state(): { progress: { shop: object } } } }).__kev.state().progress.shop).length)).toBe(1);
+  await page.locator('#b-close').tap();
+  await expect(page.locator('.shop-item')).toHaveCount(0);
+  await expect(page.locator('.stick-zone')).toBeVisible();
+});

@@ -5,6 +5,7 @@ import { emptyInput, type InputFrame } from './core/input';
 import type { AbilityId, BossId, GameEvent, GameState } from './core/types';
 import { loadImages } from './render/assets';
 import { drawMap, Hud } from './render/hud';
+import { Display } from './render/display';
 import { Renderer } from './render/renderer';
 import { browserStorage, SaveStore, SLOT_COUNT } from './save/save';
 import { gameFromProgress, newGame, step } from './sim/game';
@@ -13,6 +14,7 @@ import { loadRoom, placePlayerAt } from './sim/roomload';
 import { getRoom } from './world/world';
 import { Controls, isTouchDevice } from './ui/controls';
 import { Ui } from './ui/menus';
+import { MenuNav } from './ui/menunav';
 import { loadSettings, saveSettings, type Settings } from './ui/settings';
 
 const VERSION = '1.0.0';
@@ -39,12 +41,9 @@ class App {
   private frameEvents: GameEvent[] = [];
   private lastRoom = '';
   private lastMode = '';
-  /** Mesure de perf glissante (somme et nombre d'images), sans tableau à remplir. */
-  private perfSum = 0;
+  private display = new Display(this.canvas, this.renderer);
   /** Compteurs de la boucle pour les tests : pas simulés, temps abandonné (onglet figé, retard rattrapé). */
   private loop = { steps: 0, lostMs: 0, workMs: 0, frames: 0 };
-  private perfCount = 0;
-  private dpr = 1;
   /** Entrées forcées (tests de bout en bout), prioritaires sur les contrôles. */
   scripted: InputFrame[] = [];
 
@@ -73,7 +72,12 @@ class App {
       },
       fullscreen: () => this.toggleFullscreen(),
     }, this.settings);
+    const nav = new MenuNav(this.ui);
+    this.nav = nav;
+    this.controls.menuKey = (e) => nav.key(e);
   }
+
+  private nav: MenuNav;
 
   async boot(): Promise<void> {
     this.controls.attach(window);
@@ -101,22 +105,13 @@ class App {
   }
 
   private resize(): void {
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.settings.quality === 'low' ? 1 : 2);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    this.canvas.width = Math.round(w * this.dpr);
-    this.canvas.height = Math.round(h * this.dpr);
-    this.renderer.resize(this.canvas.width, this.canvas.height);
-    if (this.ui.mapCanvas) this.sizeMapCanvas(this.ui.mapCanvas);
+    this.display.resize(this.settings.quality === 'low');
+    if (this.ui.mapCanvas) this.display.sizeMapCanvas(this.ui.mapCanvas);
   }
 
-  private sizeMapCanvas(c: HTMLCanvasElement): void {
-    const w = Math.round(window.innerWidth * this.dpr);
-    const h = Math.round(window.innerHeight * this.dpr);
-    if (c.width !== w || c.height !== h) {
-      c.width = w;
-      c.height = h;
-    }
+  /** Sauvegarde ; un échec (stockage plein ou bloqué) affiche un bandeau jusqu'à la prochaine réussite. */
+  private saveNow(g: GameState): void {
+    this.ui.saveWarning(!this.store.save(this.slot, g.progress));
   }
 
   private applySettings(s: Settings): void {
@@ -143,7 +138,8 @@ class App {
     }
     if (!g) {
       g = newGame(seed ?? (Date.now() & 0xffff) + 1);
-      this.store.save(slot, g.progress);
+      this.slot = slot;
+      this.saveNow(g);
     }
     this.g = g;
     this.settings.lastSlot = slot;
@@ -157,7 +153,7 @@ class App {
   }
 
   private persist(): void {
-    if (this.g && this.g.mode !== 'ending') this.store.save(this.slot, this.g.progress);
+    if (this.g && this.g.mode !== 'ending') this.saveNow(this.g);
   }
 
   private pause(): void {
@@ -194,13 +190,25 @@ class App {
   }
 
   private handleMenus(): void {
+    // Manette : dans un menu, elle navigue ; en jeu, Start et Select ouvrent pause et carte.
+    const pad = this.controls.pollPad();
+    if (this.controls.menuOpen) this.nav.pad(pad);
+    else {
+      if (pad.start) this.controls.pushMenu('pause');
+      if (pad.select) this.controls.pushMenu('map');
+    }
     const m = this.controls.takeMenu();
+    this.handleMenuRequests(m.pause, m.map);
+    this.controls.setMenuOpen(this.ui.menuActive());
+  }
+
+  private handleMenuRequests(pause: boolean, map: boolean): void {
     if (!this.g) return;
-    if (m.pause) {
+    if (pause) {
       if (this.ui.current === 'none') this.pause();
       else if (this.ui.current === 'pause' || this.ui.current === 'map') this.resume();
     }
-    if (m.map) {
+    if (map) {
       if (this.ui.current === 'none' && this.g.mode === 'play') {
         this.paused = true;
         this.controls.setTouchVisible(false);
@@ -215,7 +223,7 @@ class App {
     for (const e of g.events) this.frameEvents.push(e);
     if (g.saveRequested) {
       g.saveRequested = false;
-      this.store.save(this.slot, g.progress);
+      this.saveNow(g);
     }
   }
 
@@ -226,7 +234,7 @@ class App {
     this.last = now;
     this.loop.lostMs += raw - dt;
     const t0 = performance.now();
-    this.trackPerf(dt);
+    if (this.settings.quality === 'auto' && this.g && !this.paused) this.display.trackPerf(dt);
     this.handleMenus();
     const g = this.g;
     if (!g) {
@@ -271,7 +279,7 @@ class App {
       const overlayMode = g.mode === 'dialog' || g.mode === 'banner' || g.mode === 'shop' || g.mode === 'ending';
       this.controls.setTouchVisible(this.touchWanted() && !overlayMode && this.ui.current === 'none');
       if (g.mode === 'ending' && g.endingTimer === 0) {
-        this.store.save(this.slot, g.progress);
+        this.saveNow(g);
       }
     }
     if (g.mode === 'ending' && g.endingTimer > 150 && this.ui.current !== 'ending') {
@@ -301,12 +309,13 @@ class App {
     }
     const mc = this.ui.mapCanvas;
     if (mc) {
-      this.sizeMapCanvas(mc);
+      this.display.sizeMapCanvas(mc);
       const mctx = mc.getContext('2d') as CanvasRenderingContext2D;
       mctx.setTransform(1, 0, 0, 1, 0, 0);
       mctx.clearRect(0, 0, mc.width, mc.height);
-      mctx.scale(this.dpr, this.dpr);
-      drawMap(mctx, g, mc.width / this.dpr, mc.height / this.dpr, this.time);
+      const dpr = this.display.dpr;
+      mctx.scale(dpr, dpr);
+      drawMap(mctx, g, mc.width / dpr, mc.height / dpr, this.time);
     }
   }
 
@@ -317,26 +326,6 @@ class App {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = '#05060c';
     c.fillRect(0, 0, this.canvas.width, this.canvas.height);
-  }
-
-  /** Qualité automatique : baisse la résolution si l'appareil peine. */
-  private trackPerf(dt: number): void {
-    if (this.settings.quality !== 'auto' || !this.g || this.paused) return;
-    this.perfSum += dt;
-    if (++this.perfCount < 120) return;
-    const avg = this.perfSum / this.perfCount;
-    this.perfSum = 0;
-    this.perfCount = 0;
-    if (avg > 22 && this.renderer.quality > 0.6) {
-      this.renderer.quality = Math.max(0.6, this.renderer.quality - 0.2);
-      this.renderer.particles.density = Math.max(0.4, this.renderer.particles.density - 0.3);
-      if (this.dpr > 1) {
-        this.dpr = Math.max(1, this.dpr - 0.5);
-        this.canvas.width = Math.round(window.innerWidth * this.dpr);
-        this.canvas.height = Math.round(window.innerHeight * this.dpr);
-        this.renderer.resize(this.canvas.width, this.canvas.height);
-      }
-    }
   }
 
   /** API de test (Playwright) : pilotage déterministe de la partie. */

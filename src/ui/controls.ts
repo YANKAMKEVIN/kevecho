@@ -1,5 +1,6 @@
 import { emptyInput, INPUT_KEYS, type InputFrame } from '../core/input';
 import type { AbilityId } from '../core/types';
+import { PadReader, type PadEdges } from './gamepad';
 
 /** Actions de menu (hors gameplay). */
 export interface MenuInput { pause: boolean; map: boolean }
@@ -37,14 +38,26 @@ export class Controls {
   onAnyInput: () => void = () => {};
   vibrate = true;
 
+  /** Un menu DOM a la main : le clavier va à `menuKey` et ne touche plus au jeu. */
+  menuOpen = false;
+  menuKey: (e: KeyboardEvent) => void = () => {};
+  private pad = new PadReader();
+  private menuOut: MenuInput = { pause: false, map: false };
+
   attach(target: Window): void {
     target.addEventListener('keydown', (e) => {
+      this.onAnyInput();
+      if (this.menuOpen) {
+        this.menuKey(e);
+        return;
+      }
+      if (KEYMAP[e.code] || e.code === 'Tab') e.preventDefault();
+      // Répétition d'une touche enfoncée dans un menu : elle n'existe pas pour le jeu.
+      if (e.repeat && !this.keys.has(e.code)) return;
       if (e.code === 'Escape' || e.code === 'KeyP') this.menuQueue.push('pause');
       else if (e.code === 'KeyM' || e.code === 'Tab') this.menuQueue.push('map');
       this.keys.add(e.code);
       this.keyTaps.add(e.code);
-      if (KEYMAP[e.code] || e.code === 'Tab') e.preventDefault();
-      this.onAnyInput();
     });
     target.addEventListener('keyup', (e) => this.keys.delete(e.code));
     target.addEventListener('blur', () => {
@@ -54,10 +67,30 @@ export class Controls {
     });
   }
 
+  /**
+   * Ouverture ou fermeture d'un menu. À la fermeture, ce qui est encore
+   * enfoncé sur la manette est ignoré jusqu'au relâchement, et les appuis
+   * clavier antérieurs au menu sont oubliés.
+   */
+  setMenuOpen(open: boolean): void {
+    if (open === this.menuOpen) return;
+    this.menuOpen = open;
+    this.keyTaps.clear();
+    if (open) this.keys.clear();
+    else this.pad.absorb();
+  }
+
+  /** Fronts montants de la manette pour les menus (une fois par image). */
+  pollPad(): PadEdges {
+    return this.pad.poll();
+  }
+
+  /** Demandes de pause et de carte depuis la dernière image (objet réutilisé). */
   takeMenu(): MenuInput {
-    const out = { pause: false, map: false };
+    const out = this.menuOut;
+    out.pause = out.map = false;
     for (const m of this.menuQueue) out[m] = true;
-    this.menuQueue = [];
+    this.menuQueue.length = 0;
     return out;
   }
 
@@ -72,41 +105,20 @@ export class Controls {
   read(): InputFrame {
     const out = this.out;
     for (const k of INPUT_KEYS) out[k] = this.touch[k] || this.touchTaps[k];
-    for (const set of [this.keys, this.keyTaps]) {
-      for (const k of set) {
-        const a = KEYMAP[k];
-        if (a) out[a] = true;
-      }
+    for (const k of this.keys) {
+      const a = KEYMAP[k];
+      if (a) out[a] = true;
+    }
+    for (const k of this.keyTaps) {
+      const a = KEYMAP[k];
+      if (a) out[a] = true;
     }
     this.keyTaps.clear();
     for (const k of INPUT_KEYS) this.touchTaps[k] = false;
-    this.readGamepad(out);
+    if (this.pad.applyTo(out)) this.onAnyInput();
+    // Boutique ouverte : la manette sert au menu, pas au jeu (A achète, il ne doit pas aussi faire partir).
+    if (this.menuOpen) for (const k of INPUT_KEYS) out[k] = false;
     return out;
-  }
-
-  private padPrev: boolean[] = [];
-  private readGamepad(out: InputFrame): void {
-    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
-    for (const pad of pads) {
-      if (!pad) continue;
-      const b = (i: number): boolean => !!pad.buttons[i]?.pressed;
-      const ax = pad.axes[0] ?? 0;
-      const ay = pad.axes[1] ?? 0;
-      if (ax < -0.4 || b(14)) out.left = true;
-      if (ax > 0.4 || b(15)) out.right = true;
-      if (ay < -0.5 || b(12)) out.up = true;
-      if (ay > 0.5 || b(13)) out.down = true;
-      if (b(0)) out.jump = true;
-      if (b(2)) out.attack = true;
-      if (b(1) || b(5) || b(7)) out.dash = true;
-      if (b(3)) out.echo = true;
-      if (b(4) || b(6)) out.heal = true;
-      if (b(9) && !this.padPrev[9]) this.menuQueue.push('pause');
-      if (b(8) && !this.padPrev[8]) this.menuQueue.push('map');
-      this.padPrev = pad.buttons.map((x) => x.pressed);
-      if (pad.buttons.some((x) => x.pressed)) this.onAnyInput();
-      break;
-    }
   }
 
   buzz(ms: number): void {

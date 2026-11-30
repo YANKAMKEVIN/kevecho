@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings, loadSettings, sanitizeSettings, saveSettings, SETTINGS_KEY } from '../src/ui/settings';
-import { formatTime } from '../src/ui/menus';
+import { formatTime } from '../src/ui/dom';
 
 function memory(): { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void; data: Map<string, string> } {
   const data = new Map<string, string>();
