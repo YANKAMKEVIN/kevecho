@@ -128,8 +128,16 @@ test('les commandes tactiles se cachent pendant un dialogue', async ({ page }) =
 });
 
 /** Plus petite dimension des éléments visibles de `sel`. */
+/**
+ * Plus petit côté (px) parmi les éléments visibles. On attend d'abord la fin des
+ * animations d'entrée (panneau qui monte, bouton enfoncé) : mesuré en plein
+ * mouvement, un élément de 24 px peut sortir à 23,99998 px (coordonnées
+ * transformées en flottant simple). Les animations sans fin (clignotement) sont ignorées.
+ */
 async function smallest(page: Page, sel: string): Promise<number> {
-  return page.evaluate((s) => {
+  return page.evaluate(async (s) => {
+    const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
     let min = Infinity;
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(s))) {
       const r = el.getBoundingClientRect();
