@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boot, kev } from './kev';
+import { boot, kev, simSteps } from './kev';
 
 /** Toucher multipoint réel (Chrome DevTools Protocol), comme deux pouces sur l'écran. */
 async function touches(page: Page) {
@@ -38,17 +38,28 @@ test('deux pouces : joystick vers la droite et saut en même temps', async ({ pa
   const s = { x: zone.x + 90, y: zone.y + zone.height - 90, id: 1 };
   const j = { ...(await center(page, '.tb-jump')), id: 2 };
   const x0 = await kev(page, (k) => k.state()?.player.x ?? 0);
+  const s0 = await kev(page, (k) => k.loop().steps);
+  // Vitesse verticale la plus négative, relevée dans la page à chaque image (un relevé de
+  // l'extérieur toutes les 40 ms manquait le saut quand la page gelait sous la charge).
+  await page.evaluate(() => {
+    const w = window as unknown as { __minVy: number; __kev: { state(): { player: { vy: number } } | null } };
+    w.__minVy = 0;
+    const tick = (): void => {
+      w.__minVy = Math.min(w.__minVy, w.__kev.state()?.player.vy ?? 0);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   await touch('touchStart', [s]);
   await touch('touchMove', [{ ...s, x: s.x + 50 }]);
   await touch('touchStart', [{ ...s, x: s.x + 50 }, j]);
-  let minVy = 0;
-  for (let i = 0; i < 10; i++) {
-    await page.waitForTimeout(40);
-    minVy = Math.min(minVy, await kev(page, (k) => k.state()?.player.vy ?? 0));
-  }
+  const minVy = (): Promise<number> => page.evaluate(() => (window as unknown as { __minVy: number }).__minVy);
+  await expect.poll(minVy, { timeout: 5000 }).toBeLessThan(-3);
+  // Joystick tenu au moins 30 pas de simulation (une machine chargée en simule moins en 400 ms).
+  const held = await kev(page, (k) => k.loop().steps) - s0;
+  if (held < 30) await simSteps(page, 30 - held);
   await touch('touchEnd', [{ ...s, x: s.x + 50 }]);
   await touch('touchEnd', []);
-  expect(minVy).toBeLessThan(-3);
   expect((await kev(page, (k) => k.state()?.player.x ?? 0)) - x0).toBeGreaterThan(30);
 });
 
