@@ -16,12 +16,13 @@ import { Controls, isTouchDevice } from './ui/controls';
 import { Ui } from './ui/menus';
 import { MenuNav } from './ui/menunav';
 import { loadSettings, saveSettings, type Settings } from './ui/settings';
-
-const VERSION = '1.0.0';
+import { initNatif, type JeuNatif } from './native/natif';
+import type { ActionRetour, EtatRetour } from './native/retour';
+import { VERSION } from './native/version';
 const STEP_MS = 1000 / 60;
 
 /** Application : boucle à pas fixe, écrans, sauvegarde, audio et rendu. */
-class App {
+class App implements JeuNatif {
   private canvas = document.getElementById('game') as HTMLCanvasElement;
   private ctx = this.canvas.getContext('2d', { alpha: false }) as CanvasRenderingContext2D;
   private renderer = new Renderer(this.ctx);
@@ -88,13 +89,7 @@ class App {
     window.addEventListener('resize', () => this.resize());
     window.visualViewport?.addEventListener('resize', () => this.resize());
     this.resize();
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        this.persist();
-        if (this.g && this.ui.current === 'none') this.pause();
-      }
-      this.audio.suspend(document.hidden);
-    });
+    document.addEventListener('visibilitychange', () => this.veille(document.hidden));
     window.addEventListener('pagehide', () => this.persist());
     this.ui.loading(0, 1);
     await loadImages(`${import.meta.env.BASE_URL}assets/img/`, (d, t) => this.ui.loading(d, t));
@@ -102,6 +97,26 @@ class App {
     this.ui.title(VERSION);
     this.audio.play('title');
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  /** Arrière-plan (onglet caché, appli Android derrière) : partie enregistrée, pause, son coupé. */
+  veille(hidden: boolean): void {
+    if (hidden) {
+      this.persist();
+      if (this.g && this.ui.current === 'none') this.pause();
+    }
+    this.audio.suspend(hidden);
+  }
+
+  /** Appli Android : le bouton retour suit actionRetour(). */
+  etatRetour(): EtatRetour {
+    return { menu: this.ui.menuName(), mode: this.g?.mode ?? null };
+  }
+
+  retour(a: Exclude<ActionRetour, 'quitter'>): void {
+    if (a === 'menu') this.ui.back();
+    else if (a === 'pause') this.pause();
+    else if (a === 'titre') this.quitToTitle();
   }
 
   private resize(): void {
@@ -378,4 +393,5 @@ class App {
 
 const app = new App();
 (window as unknown as { __kev: Record<string, unknown> }).__kev = app.debugApi();
+initNatif(app);
 void app.boot();

@@ -30,6 +30,16 @@ Lio, petite sonneuse de cloches, descend dans Résonance, une cité engloutie so
 
 Dans les menus : flèches (ou croix, stick) pour choisir, Tab reste dans le menu, Entrée, Espace ou A pour valider, Échap, Retour arrière ou B pour revenir ; gauche et droite règlent les curseurs et les choix (Contrôles tactiles, Qualité). Dans l'échoppe de Tintin, « Partir » est présélectionné et les flèches mènent aux articles.
 
+## Appli Android
+
+APK installable (Capacitor), plein écran et à l’horizontale, icône et écran de démarrage tirés de la cloche peinte du jeu. L’APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevecho/releases/latest/download/kevecho.apk> (l’ouvrir, puis autoriser l’installation).
+
+- Bouton retour, comme Échap ou B : dans un menu il recule (emplacements et options : écran précédent, carte et pause : la partie reprend, boutique : on part), en pleine exploration il ouvre la pause, sur l’écran de fin il revient au titre ; au titre, il quitte l’appli. Pendant un dialogue il ne fait rien : on ne rate pas l’histoire.
+- Quand l’appli passe derrière, la partie est enregistrée, le son se coupe et la pause attend au retour.
+- Tout est embarqué : l’appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l’APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : options, nouvelle partie, saut, joystick, carte, pause, arrière-plan, paysage imposé) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Technique
 
 - TypeScript strict, Vite, rendu Canvas 2D, aucune dépendance d'exécution.

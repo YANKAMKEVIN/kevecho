@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = l'icône peinte du jeu (la cloche, public/assets/img/icone.webp), posée sur un fond flou tiré de ses propres bords (mobile/icone-source.webp) pour que la cloche entière tienne dans la zone sûre des icônes adaptatives. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "mobile/icone-source.webp",
+    "backgroundCrop": { "left": 0, "top": 0, "width": 732, "height": 732 },
+    "color": "#05060c"
+  }
+}
