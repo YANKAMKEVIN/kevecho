@@ -138,6 +138,28 @@ describe('commandes et menus', () => {
     expect(c.read().right).toBe(false);
   });
 
+  it('menu fermé ou ouvert par un clic avant l\'image suivante : la touche suivante va au bon destinataire', () => {
+    vi.stubGlobal('navigator', { getGamepads: () => [] });
+    const c = new Controls();
+    const { win, key } = fakeWindow();
+    c.attach(win);
+    const seen: string[] = [];
+    c.menuKey = (e) => seen.push(e.code);
+    let menu = true;
+    c.menuActive = () => menu;
+    c.setMenuOpen(true);
+    // Clic sur « Jouer » : l'écran titre disparaît, la boucle ne l'a pas encore vu.
+    menu = false;
+    key('keydown', 'Escape');
+    expect(seen).toEqual([]);
+    expect(c.takeMenu().pause).toBe(true);
+    // Pause ouverte hors de la boucle (bouton retour, onglet caché) : Espace va au menu, pas au saut.
+    menu = true;
+    key('keydown', 'Space');
+    expect(seen).toEqual(['Space']);
+    expect(c.read().jump).toBe(false);
+  });
+
   it('menu ouvert (boutique) : la manette ne fait rien en jeu ; à la fermeture, A tenu est absorbé', () => {
     const { set } = fakePad();
     const c = new Controls();

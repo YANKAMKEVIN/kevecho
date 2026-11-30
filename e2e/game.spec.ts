@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boot, kev, realErrors, simRate } from './kev';
+import { boot, kev, realErrors, simRate, simSteps } from './kev';
 
 test('écran titre puis nouvelle partie', async ({ page }) => {
   const errors = await boot(page);
@@ -50,6 +50,7 @@ test('déplacement au clavier ou au tactile', async ({ page, isMobile }) => {
   await kev(page, (k) => k.start(0, true));
   await page.waitForTimeout(300);
   const x0 = await kev(page, (k) => k.state()?.player.x ?? 0);
+  // Commande tenue pendant 40 pas de simulation (et non 600 ms d'horloge : une machine chargée en simule moins).
   if (isMobile) {
     const zone = page.locator('.stick-zone');
     await expect(zone).toBeVisible();
@@ -61,11 +62,11 @@ test('déplacement au clavier ou au tactile', async ({ page, isMobile }) => {
     await page.mouse.move(cx, cy);
     await page.mouse.down();
     await page.mouse.move(cx + 40, cy, { steps: 4 });
-    await page.waitForTimeout(600);
+    await simSteps(page, 40);
     await page.mouse.up();
   } else {
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(600);
+    await simSteps(page, 40);
     await page.keyboard.up('ArrowRight');
   }
   const x1 = await kev(page, (k) => k.state()?.player.x ?? 0);

@@ -72,7 +72,12 @@ npm run e2e         # Playwright : ordinateur et mobile (PW_PORT pour changer de
 - **Structure** (`tests/structure.test.ts`) : aucun fichier de plus de 400 lignes, simulation sans DOM ni rendu.
 - **Mesure de perf** (`e2e/perf.spec.ts`) : temps de calcul par image, images par seconde et 95e centile dans une salle peuplée, sans ralentissement puis processeur ralenti ×4. Les chiffres vont dans `test-results/perf-*.json`, dans le résumé du job CI et en artefact `perf`.
 
-La CI (types, lint, tests, build ; bot dans un job à part ; e2e) bloque la publication si une étape échoue.
+La CI (types, lint, tests, build ; bot dans un job à part ; e2e) bloque la publication si une étape échoue. Les tests de bout en bout ne sont jamais relancés automatiquement : un test qui ne passe qu'au second essai fait rougir la CI.
+
+## À décider par Kevin
+
+- **Raccourci du sporelin** (Gouffre des Spores) : en attirant le sporelin dans les pics et en rebondissant dessus, on peut prendre l'Agrippe avant le Gardien. Le garder comme astuce de joueur expérimenté, ou fermer le passage ?
+- **Plateforme prolongée de la Clairière Bleue** (4 tuiles, ajoutée pour supprimer un piège sans retour sans Double saut) : à valider, c'est le seul changement de niveau fait sans toi.
 
 ## Licence
 

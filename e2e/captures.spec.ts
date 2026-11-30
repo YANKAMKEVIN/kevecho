@@ -17,6 +17,8 @@ async function ready(page: Page): Promise<void> {
   await page.addStyleTag({ content: '#game { visibility: hidden !important; }' });
   await page.mouse.move(1, 1);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // Animations d'entrée finies (un menu qui vient d'apparaître est encore transparent) ; les boucles sans fin sont ignorées.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
   // Deux images pour que l'interface ait fini de se mettre à jour.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }

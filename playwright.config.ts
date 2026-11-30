@@ -9,7 +9,8 @@ const URL = `http://localhost:${PORT}/`;
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
-  retries: process.env.CI ? 1 : 0,
+  // Aucune reprise : un test qui ne passe qu'au second essai est un défaut à corriger, pas à masquer.
+  retries: 0,
   workers: process.env.CI ? undefined : 2,
   reporter: process.env.CI ? 'github' : 'list',
   // Captures de référence : pas de lissage des contours de police (rendu identique d'une machine à l'autre).
