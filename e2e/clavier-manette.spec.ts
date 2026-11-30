@@ -171,6 +171,18 @@ test.describe('clavier', () => {
     await staysGrounded(page);
   });
 
+  test('Échap frappé aussitôt après « Jouer » ouvre bien la pause', async ({ page }) => {
+    await boot(page);
+    // Clic et touche dans la même tâche : la boucle n'a pas encore vu la fermeture de l'écran titre.
+    await page.evaluate(() => {
+      (document.getElementById('b-play') as HTMLButtonElement).click();
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }));
+    });
+    await expect(page.locator('#b-resume')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => kev(page, (k) => k.ui())).toBe('none');
+  });
+
   test('carte : M ou Tab l\'ouvrent et la ferment', async ({ page }) => {
     await boot(page);
     await playing(page);

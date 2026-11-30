@@ -71,3 +71,9 @@ export async function boot(page: Page): Promise<string[]> {
 export function realErrors(errors: string[]): string[] {
   return errors.filter((e) => !e.includes('404') && !e.includes('Failed to load'));
 }
+
+/** Attend que la boucle de jeu ait simulé `n` pas de plus. */
+export async function simSteps(page: Page, n: number): Promise<void> {
+  const s0 = await kev(page, (k: Kev) => k.loop().steps);
+  await expect.poll(() => kev(page, (k: Kev) => k.loop().steps), { timeout: 10_000 }).toBeGreaterThanOrEqual(s0 + n);
+}
