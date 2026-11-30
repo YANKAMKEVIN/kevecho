@@ -28,6 +28,8 @@ Lio, petite sonneuse de cloches, descend dans Résonance, une cité engloutie so
 | Carte | M, Tab | Select | Carte |
 | Pause | Échap, P | Start | ❚❚ |
 
+Dans les menus : flèches (ou croix, stick) pour choisir, Tab reste dans le menu, Entrée, Espace ou A pour valider, Échap, Retour arrière ou B pour revenir ; gauche et droite règlent les curseurs et les choix (Contrôles tactiles, Qualité). Dans l'échoppe de Tintin, « Partir » est présélectionné et les flèches mènent aux articles.
+
 ## Technique
 
 - TypeScript strict, Vite, rendu Canvas 2D, aucune dépendance d'exécution.
@@ -35,7 +37,8 @@ Lio, petite sonneuse de cloches, descend dans Résonance, une cité engloutie so
 - Code découpé par domaine : `core` (constantes, entrées), `world` (salles, tuiles), `sim` (joueur, ennemis, boss, combat, interactions), `render` (décor, sprites, particules, interface en jeu), `audio`, `save`, `ui`, `bot`.
 - Sauvegarde versionnée : enveloppe `{ v, savedAt, checksum, data }`, migrations, nettoyage des données, copie de secours automatique, 3 emplacements.
 - Mobile : contrôles tactiles adaptés aux capacités acquises (une tape plus brève qu'une image compte quand même), vibrations, mise à l'échelle par recouvrement, devicePixelRatio plafonné à 2, pause automatique quand l'onglet est caché, seule la partie visible des tuiles est dessinée, boucle sans allocation par image, qualité automatique qui baisse la résolution si l'appareil peine, invitation à tourner l'écran.
-- Les illustrations sont facultatives : chaque image manquante a un rendu procédural de repli.
+- Les illustrations sont facultatives : chaque image manquante a un rendu procédural de repli. Les polices (Cinzel, Cormorant Garamond, licence OFL) sont embarquées : le jeu s'affiche à l'identique hors ligne.
+- Si le navigateur refuse d'enregistrer (stockage plein ou bloqué), un bandeau le dit tant que la sauvegarde échoue.
 
 ## Tests
 
@@ -54,6 +57,9 @@ npm run e2e         # Playwright : ordinateur et mobile (PW_PORT pour changer de
 - **Rejeu enregistré** : `tests/bot/partie-complete.replay` contient les entrées d'une partie complète. Il est rejoué en moins d'une seconde dans Vitest, et dans le vrai bundle par Playwright jusqu'à l'écran de fin. Après un changement volontaire de gameplay ou de niveau, on le réenregistre avec `npm run replay:record`.
 - **Analyse de progression** (`src/world/analysis`) : un modèle de déplacement à l'échelle des tuiles, borné par la vraie physique et volontairement généreux, vérifie que chaque capacité ouvre exactement la suite prévue, qu'aucun ordre de progression ne mène à une impasse et qu'aucune position atteignable n'est un piège sans retour. Il tient compte du rebond sur les ennemis : chaque type d'ennemi a une zone de présence tirée de son comportement (le sporelin, par exemple, ne bouge que si Lio passe à moins de 170 px). Le seul raccourci trouvé, prendre l'Agrippe avant le Gardien en attirant le sporelin du Gouffre des Spores dans les pics, est confirmé avec le vrai moteur dans `tests/pogo.test.ts`.
 - **Cadence** : la simulation reste à 60 pas par seconde quelle que soit la fréquence de l'écran (30 et 120 Hz simulés) ; la mesure retire le temps abandonné quand le navigateur gèle, pour ne pas échouer sur une machine chargée.
+- **Clavier et manette** (`e2e/clavier-manette.spec.ts`, manette simulée) : chaque menu se parcourt et se valide sans souris ; aucune touche de menu ne fait sauter Lio à la reprise.
+- **Captures de référence** (`e2e/captures.spec.ts`) : 7 écrans sur ordinateur et sur mobile, comparés à chaque CI. Après un changement visuel voulu : `npx playwright test captures --update-snapshots`.
+- **Structure** (`tests/structure.test.ts`) : aucun fichier de plus de 400 lignes, simulation sans DOM ni rendu.
 - **Mesure de perf** (`e2e/perf.spec.ts`) : temps de calcul par image, images par seconde et 95e centile dans une salle peuplée, sans ralentissement puis processeur ralenti ×4. Les chiffres vont dans `test-results/perf-*.json`, dans le résumé du job CI et en artefact `perf`.
 
 La CI (types, lint, tests, build ; bot dans un job à part ; e2e) bloque la publication si une étape échoue.

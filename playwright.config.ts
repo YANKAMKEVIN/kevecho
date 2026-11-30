@@ -12,11 +12,16 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? undefined : 2,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: URL, trace: 'off', launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {} },
+  // Captures de référence : pas de lissage des contours de police (rendu identique d'une machine à l'autre).
+  use: {
+    baseURL: URL,
+    trace: 'off',
+    launchOptions: { args: ['--font-render-hinting=none'], ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) },
+  },
   webServer: { command: `npx vite preview --port ${PORT} --strictPort`, url: URL, reuseExistingServer: false, timeout: 60_000 },
   projects: [
     // La partie rejouée en entier tourne une fois, sur ordinateur ; les commandes tactiles, sur mobile.
     { name: 'ordinateur', testIgnore: /mobile\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
-    { name: 'mobile', testIgnore: /replay\.spec/, use: { ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true } },
+    { name: 'mobile', testIgnore: /replay\.spec|clavier-manette\.spec/, use: { ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true } },
   ],
 });

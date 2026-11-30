@@ -2,6 +2,8 @@ import type { GameState, Progress } from '../core/types';
 import { hasImg } from '../render/assets';
 import { completion, SLOT_COUNT } from '../save/save';
 import { ABILITIES, ABILITY_ORDER, SHOP } from '../sim/content';
+import { bg, esc, formatTime, imageUrl } from './dom';
+import type { MenuHost } from './menunav';
 import type { Settings } from './settings';
 
 export interface SlotInfo { exists: boolean; progress?: Progress; savedAt?: number }
@@ -23,28 +25,15 @@ export interface UiActions {
   fullscreen(): void;
 }
 
-const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-export function formatTime(frames: number): string {
-  const s = Math.floor(frames / 60);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min ${String(sec).padStart(2, '0')}`;
-}
-
-export function imageUrl(name: string): string {
-  return `${import.meta.env.BASE_URL}assets/img/${name}.webp`;
-}
-
-const bg = (name: string): string => (hasImg(name) ? `background-image:url('${imageUrl(name)}')` : '');
-
 /**
  * Écrans HTML superposés au canevas : titre, emplacements, options, pause,
  * carte, dialogues, bannières, boutique, mort et fin.
  */
-export class Ui {
+export class Ui implements MenuHost {
   private screen: HTMLElement | null = null;
+  /** Action « retour » de l'écran affiché (Échap, Retour arrière, B). */
+  private backFn: (() => void) | null = null;
+  private saveAlert: HTMLElement | null = null;
   private overlay: HTMLElement | null = null;
   private overlayKey = '';
   current: 'none' | 'loading' | 'title' | 'slots' | 'options' | 'pause' | 'map' | 'ending' = 'none';
@@ -73,7 +62,51 @@ export class Ui {
     this.screen?.remove();
     this.screen = null;
     this.mapCanvas = null;
+    this.backFn = null;
     this.current = 'none';
+  }
+
+  /** Vrai quand un menu a la main (écran, ou boutique par-dessus la partie). */
+  menuActive(): boolean {
+    return this.current !== 'none' || this.overlayKey.startsWith('s:');
+  }
+
+  menuRoot(): HTMLElement | null {
+    if (this.screen) return this.screen;
+    return this.overlayKey.startsWith('s:') ? this.overlay : null;
+  }
+
+  menuName(): string {
+    return this.current === 'none' && this.overlayKey.startsWith('s:') ? 'shop' : this.current;
+  }
+
+  back(): void {
+    if (this.current === 'none') {
+      if (this.overlayKey.startsWith('s:')) {
+        this.actions.click();
+        this.actions.closeShop();
+      }
+      return;
+    }
+    if (!this.backFn) return;
+    this.actions.click();
+    this.backFn();
+  }
+
+  /** Bandeau persistant tant que la sauvegarde échoue (stockage plein ou bloqué). */
+  saveWarning(failed: boolean): void {
+    if (!failed) {
+      this.saveAlert?.remove();
+      this.saveAlert = null;
+      return;
+    }
+    if (this.saveAlert) return;
+    const el = document.createElement('div');
+    el.className = 'save-alert';
+    el.setAttribute('role', 'alert');
+    el.textContent = 'Sauvegarde impossible : le stockage du navigateur est plein ou bloqué. Ta progression sera perdue à la fermeture de la page.';
+    this.root.appendChild(el);
+    this.saveAlert = el;
   }
 
   private on(sel: string, fn: (el: HTMLElement) => void): void {
@@ -81,7 +114,8 @@ export class Ui {
   }
 
   private focusFirst(): void {
-    this.screen?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    // Premier élément dans l'ordre du document (une ligne d'emplacement avant son bouton « Effacer »).
+    this.screen?.querySelector<HTMLElement>('.slot, button:not([disabled]), input')?.focus({ preventScroll: true });
   }
 
   loading(done: number, total: number): void {
@@ -160,21 +194,29 @@ export class Ui {
       });
     });
     this.on('#b-back', () => this.title(version));
+    this.backFn = () => this.title(version);
     this.focusFirst();
   }
 
   options(back: () => void): void {
     const s = this.settings;
-    const sel = (name: string, value: string, opts: [string, string][]): string =>
-      `<select class="btn ghost" style="padding:6px 10px" data-set="${name}">${opts.map(([v, l]) => `<option value="${v}"${v === value ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    const choices: Record<string, [string, string][]> = {
+      touch: [['auto', 'Auto'], ['on', 'Toujours'], ['off', 'Jamais']],
+      quality: [['auto', 'Auto'], ['high', 'Haute'], ['low', 'Économie']],
+    };
+    const labels: Record<string, string> = { touch: 'Contrôles tactiles', quality: 'Qualité graphique' };
+    const label = (name: string, value: string): string => choices[name]?.find(([v]) => v === value)?.[1] ?? value;
+    // Choix à valeurs : un bouton qui fait défiler les options (clic, Entrée, A, ou gauche/droite).
+    const sel = (name: string, value: string): string =>
+      `<button class="btn ghost cycle" data-a data-cycle="${name}" aria-label="${labels[name]} : ${label(name, value)}">‹ ${label(name, value)} ›</button>`;
     this.mount(
       `<div class="panel"><h2>Options</h2>
         <label class="row">Musique <input type="range" min="0" max="1" step="0.05" value="${s.music}" data-set="music" /></label>
         <label class="row">Effets sonores <input type="range" min="0" max="1" step="0.05" value="${s.sfx}" data-set="sfx" /></label>
         <label class="row">Vibrations <input type="checkbox" class="toggle" data-set="vibrate"${s.vibrate ? ' checked' : ''} /></label>
         <label class="row">Tremblements d'écran <input type="checkbox" class="toggle" data-set="shake"${s.shake ? ' checked' : ''} /></label>
-        <div class="row">Contrôles tactiles ${sel('touch', s.touch, [['auto', 'Auto'], ['on', 'Toujours'], ['off', 'Jamais']])}</div>
-        <div class="row">Qualité graphique ${sel('quality', s.quality, [['auto', 'Auto'], ['high', 'Haute'], ['low', 'Économie']])}</div>
+        <div class="row">Contrôles tactiles ${sel('touch', s.touch)}</div>
+        <div class="row">Qualité graphique ${sel('quality', s.quality)}</div>
         <div class="row">Plein écran <button class="btn ghost" style="padding:6px 14px" data-a id="b-fs">Basculer</button></div>
         <div class="keys">
           <kbd>← → / Q D</kbd><span>Se déplacer</span>
@@ -192,17 +234,35 @@ export class Ui {
     );
     this.current = 'options';
     const changed = (): void => this.actions.settingsChanged(s);
-    this.screen?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-set]').forEach((el) => {
+    const rec = s as unknown as Record<string, unknown>;
+    this.screen?.querySelectorAll<HTMLInputElement>('[data-set]').forEach((el) => {
       el.addEventListener('input', () => {
         const k = el.dataset.set as keyof Settings;
-        if (el instanceof HTMLInputElement && el.type === 'checkbox') (s as unknown as Record<string, unknown>)[k] = el.checked;
-        else if (el instanceof HTMLInputElement) (s as unknown as Record<string, unknown>)[k] = Number(el.value);
-        else (s as unknown as Record<string, unknown>)[k] = el.value;
+        rec[k] = el.type === 'checkbox' ? el.checked : Number(el.value);
         changed();
+      });
+    });
+    this.screen?.querySelectorAll<HTMLElement>('[data-cycle]').forEach((el) => {
+      const name = el.dataset.cycle as 'touch' | 'quality';
+      const turn = (dir: number): void => {
+        const list = choices[name] ?? [];
+        const i = list.findIndex(([v]) => v === rec[name]);
+        const next = list[(i + dir + list.length) % list.length];
+        if (!next) return;
+        rec[name] = next[0];
+        el.textContent = `‹ ${next[1]} ›`;
+        el.setAttribute('aria-label', `${labels[name]} : ${next[1]}`);
+        changed();
+      };
+      el.addEventListener('click', () => turn(1));
+      el.addEventListener('cycle', (e) => {
+        this.actions.click();
+        turn((e as CustomEvent<number>).detail);
       });
     });
     this.on('#b-fs', () => this.actions.fullscreen());
     this.on('#b-back', back);
+    this.backFn = back;
     this.focusFirst();
   }
 
@@ -221,6 +281,7 @@ export class Ui {
     this.on('#b-map', () => this.actions.openMap());
     this.on('#b-options', () => this.options(() => this.pause()));
     this.on('#b-quit', () => this.actions.quitToTitle());
+    this.backFn = () => this.actions.resume();
     this.focusFirst();
   }
 
@@ -238,6 +299,8 @@ export class Ui {
     this.current = 'map';
     this.mapCanvas = this.screen?.querySelector('canvas') ?? null;
     this.on('#b-close', () => this.actions.resume());
+    this.backFn = () => this.actions.resume();
+    this.focusFirst();
   }
 
   ending(g: GameState): void {
@@ -270,7 +333,11 @@ export class Ui {
       else if (g.mode === 'dead' && g.modeTimer > 30) key = 'dead';
     }
     if (key === this.overlayKey) return;
+    const wasShop = this.overlayKey.startsWith('s:');
     this.overlayKey = key;
+    // Boutique redessinée après un achat : on garde la cible du clavier ou de la manette.
+    const focused = this.overlay?.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    const focusKey = focused?.dataset.buy ?? focused?.id ?? '';
     this.overlay?.remove();
     this.overlay = null;
     if (!key || !g) return;
@@ -306,6 +373,11 @@ export class Ui {
         <div class="menu" style="margin:12px auto 0"><button class="btn ghost" data-a id="b-close">Partir</button></div></div>`;
       el.querySelectorAll<HTMLElement>('[data-buy]').forEach((b) => b.addEventListener('click', () => this.actions.buy(b.dataset.buy ?? '')));
       el.querySelector('#b-close')?.addEventListener('click', () => this.actions.closeShop());
+      // À l'ouverture, « Partir » a le focus : Espace ou A quittent comme avant, les flèches mènent aux articles.
+      queueMicrotask(() => {
+        const keep = wasShop && focusKey ? el.querySelector<HTMLElement>(`[data-buy="${focusKey}"]:not([disabled]), #${focusKey}`) : null;
+        (keep ?? el.querySelector<HTMLElement>('#b-close'))?.focus({ preventScroll: true });
+      });
     } else if (key === 'dead') {
       el.style.pointerEvents = 'none';
       el.innerHTML = '<div class="death">Le silence t\'emporte<small>La dernière cloche sonnée te rappelle…</small></div>';
