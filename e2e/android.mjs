@@ -94,6 +94,16 @@ try {
   const fps = await measureFps(page);
   check(fps >= MIN_FPS, `cadence en jeu : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur)`);
 
+  // La course a pu ouvrir un bandeau (objet ramassé) ou un dialogue : la carte ne s'ouvre qu'en jeu.
+  // On le passe au doigt, comme un joueur (le bandeau ne se ferme qu'après 40 images).
+  for (let essai = 1; essai <= 8; essai++) {
+    const mode = await page.evaluate(() => window.__kev.state().mode);
+    if (mode === 'play') break;
+    console.log(`      mode ${mode} : toucher Saut pour le passer`);
+    await sleep(2500);
+    await tapOn(page, '.tb-jump', { holdMs: 150 });
+  }
+  check(await page.evaluate(() => window.__kev.state().mode === 'play'), 'en jeu, sans bandeau ni dialogue');
   // Carte au bouton ; le retour la referme.
   await toucherVers(page, '[data-menu="map"]', 'carte au toucher', menu, 'map');
   await shot('3-carte');

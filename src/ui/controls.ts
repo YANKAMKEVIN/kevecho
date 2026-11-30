@@ -193,9 +193,11 @@ export class Controls {
       btn.addEventListener('lostpointercapture', up);
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
     });
+    // Au « click » (doigt levé) et non au pointerdown : ouvert dès le doigt posé, le menu recevait
+    // ensuite le click de ce même toucher, et « Carte » tombait sur « Fermer », juste dessous.
     root.querySelectorAll<HTMLButtonElement>('[data-menu]').forEach((btn) => {
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
+      btn.addEventListener('pointerdown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => {
         this.menuQueue.push(btn.dataset.menu as keyof MenuInput);
       });
     });

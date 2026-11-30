@@ -4,6 +4,9 @@ buildscript {
     
     repositories {
         google()
+        // Copie de Maven Central chez Google, essayée d'abord : Maven Central refuse parfois les
+        // machines de la CI (« 429 Too Many Requests ») et la construction échouait.
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
     dependencies {
@@ -20,6 +23,9 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Copie de Maven Central chez Google, essayée d'abord : Maven Central refuse parfois les
+        // machines de la CI (« 429 Too Many Requests ») et la construction échouait.
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
 }

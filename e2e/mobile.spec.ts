@@ -75,6 +75,21 @@ test('le bouton pause au doigt met le jeu en pause et cache les commandes', asyn
   await expect(page.locator('.stick-zone')).toBeVisible();
 });
 
+test('le bouton Carte au doigt ouvre la carte et elle reste ouverte (doigt tenu un instant)', async ({ page }) => {
+  await play(page);
+  const touch = await touches(page);
+  const c = await center(page, '[data-menu="map"]');
+  // Un vrai doigt reste posé ~100 ms : plusieurs images passent avant qu'il se lève.
+  await touch('touchStart', [{ ...c, id: 1 }]);
+  await page.waitForTimeout(150);
+  await touch('touchEnd', []);
+  await expect.poll(() => kev(page, (k) => k.ui())).toBe('map');
+  await page.waitForTimeout(500);
+  expect(await kev(page, (k) => k.ui())).toBe('map');
+  await page.locator('#b-close').tap();
+  await expect.poll(() => kev(page, (k) => k.ui())).toBe('none');
+});
+
 test('onglet caché : pause automatique, sauvegarde, et la simulation ne court pas', async ({ page }) => {
   await play(page);
   await kev(page, (k) => k.grant(['elan']));

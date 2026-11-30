@@ -36,7 +36,9 @@ export class Display {
   /** Qualité automatique, appelée à chaque image de jeu (hors pause). */
   trackPerf(dt: number): void {
     this.perfSum += dt;
-    if (++this.perfCount < 120) return;
+    // Bilan toutes les 120 images, ou toutes les 2 s si l'appareil peine : à 3 images/s, attendre
+    // 120 images laissait le joueur 40 s dans un jeu saccadé avant la première baisse de qualité.
+    if (++this.perfCount < 120 && this.perfSum < 2000) return;
     const avg = this.perfSum / this.perfCount;
     this.perfSum = 0;
     this.perfCount = 0;
