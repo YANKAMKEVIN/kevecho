@@ -41,12 +41,19 @@ export class Controls {
   /** Un menu DOM a la main : le clavier va à `menuKey` et ne touche plus au jeu. */
   menuOpen = false;
   menuKey: (e: KeyboardEvent) => void = () => {};
+  /**
+   * État réel des menus, relu à chaque touche : un menu ouvert ou fermé par un clic
+   * (Jouer, Reprendre) n'est vu par la boucle qu'à l'image suivante, et une touche
+   * frappée entre-temps partait au mauvais destinataire (Échap juste après Jouer perdue).
+   */
+  menuActive: () => boolean = () => this.menuOpen;
   private pad = new PadReader();
   private menuOut: MenuInput = { pause: false, map: false };
 
   attach(target: Window): void {
     target.addEventListener('keydown', (e) => {
       this.onAnyInput();
+      this.setMenuOpen(this.menuActive());
       if (this.menuOpen) {
         this.menuKey(e);
         return;

@@ -76,6 +76,7 @@ class App implements JeuNatif {
     const nav = new MenuNav(this.ui);
     this.nav = nav;
     this.controls.menuKey = (e) => nav.key(e);
+    this.controls.menuActive = () => this.ui.menuActive();
   }
 
   private nav: MenuNav;
