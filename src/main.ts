@@ -4,7 +4,7 @@ import { decodeReplay, maskInput } from './bot/replay';
 import { emptyInput, type InputFrame } from './core/input';
 import type { AbilityId, BossId, GameEvent, GameState } from './core/types';
 import { loadImages } from './render/assets';
-import { drawMap, Hud } from './render/hud';
+import { Hud } from './render/hud';
 import { Display } from './render/display';
 import { Renderer } from './render/renderer';
 import { browserStorage, SaveStore, SLOT_COUNT } from './save/save';
@@ -13,6 +13,9 @@ import { advanceDialog, buyItem, closeShop } from './sim/interact';
 import { loadRoom, placePlayerAt } from './sim/roomload';
 import { getRoom } from './world/world';
 import { Controls, isTouchDevice } from './ui/controls';
+import { Coach } from './ui/coach';
+import { toggleFullscreen } from './ui/dom';
+import { guideFinished, guideTarget, newGuide, noteGuide } from './ui/guide';
 import { Ui } from './ui/menus';
 import { MenuNav } from './ui/menunav';
 import { loadSettings, saveSettings, type Settings } from './ui/settings';
@@ -43,6 +46,9 @@ class App implements JeuNatif {
   private lastRoom = '';
   private lastMode = '';
   private display = new Display(this.canvas, this.renderer);
+  private coach = new Coach(document.getElementById('coach') as HTMLElement, document.getElementById('touch') as HTMLElement);
+  /** Gestes du premier guidage faits dans la partie en cours. */
+  private guide = newGuide();
   /** Compteurs de la boucle pour les tests : pas simulés, temps abandonné (onglet figé, retard rattrapé). */
   private loop = { steps: 0, lostMs: 0, workMs: 0, frames: 0 };
   /** Entrées forcées (tests de bout en bout), prioritaires sur les contrôles. */
@@ -71,7 +77,7 @@ class App implements JeuNatif {
         this.audio.unlock();
         this.audio.uiClick();
       },
-      fullscreen: () => this.toggleFullscreen(),
+      fullscreen: toggleFullscreen,
     }, this.settings);
     const nav = new MenuNav(this.ui);
     this.nav = nav;
@@ -157,6 +163,9 @@ class App implements JeuNatif {
       this.slot = slot;
       this.saveNow(g);
     }
+    // Le guidage ne revient pas : un joueur qui l'a déjà fait sur un autre emplacement ne le revoit pas.
+    if (fresh && Array.from({ length: SLOT_COUNT }, (_, i) => this.store.summary(i)).some((s) => s.progress?.tutorialDone)) g.progress.tutorialDone = true;
+    this.guide = newGuide();
     this.g = g;
     this.settings.lastSlot = slot;
     saveSettings(this.storage, this.settings);
@@ -196,15 +205,6 @@ class App implements JeuNatif {
     this.audio.play('title');
   }
 
-  private toggleFullscreen(): void {
-    try {
-      if (document.fullscreenElement) void document.exitFullscreen();
-      else void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
-    } catch {
-      /* non pris en charge (iOS) */
-    }
-  }
-
   private handleMenus(): void {
     // Manette : dans un menu, elle navigue ; en jeu, Start et Select ouvrent pause et carte.
     const pad = this.controls.pollPad();
@@ -235,6 +235,13 @@ class App implements JeuNatif {
 
   private simulate(g: GameState): void {
     const held = this.scripted.length > 0 ? (this.scripted.shift() as InputFrame) : this.controls.read();
+    if (!g.progress.tutorialDone && g.mode === 'play') {
+      noteGuide(this.guide, held);
+      if (guideFinished(this.guide)) {
+        g.progress.tutorialDone = true;
+        g.saveRequested = true;
+      }
+    }
     step(g, held);
     for (const e of g.events) this.frameEvents.push(e);
     if (g.saveRequested) {
@@ -254,6 +261,7 @@ class App implements JeuNatif {
     this.handleMenus();
     const g = this.g;
     if (!g) {
+      this.coach.show(null, false);
       this.drawIdle();
       return;
     }
@@ -303,6 +311,8 @@ class App implements JeuNatif {
       this.ui.ending(g);
     }
     this.ui.syncOverlay(g);
+    const menu = this.paused || this.ui.current !== 'none';
+    this.coach.show(guideTarget(g.progress.tutorialDone, g.mode, menu, this.guide), this.controls.touchVisible);
   }
 
   private hasEvent(type: GameEvent['type']): boolean {
@@ -323,16 +333,7 @@ class App implements JeuNatif {
       this.ctx.fillStyle = `rgba(255,236,190,${a * 0.6})`;
       this.ctx.fillRect(0, 0, this.renderer.viewW, this.renderer.viewH);
     }
-    const mc = this.ui.mapCanvas;
-    if (mc) {
-      this.display.sizeMapCanvas(mc);
-      const mctx = mc.getContext('2d') as CanvasRenderingContext2D;
-      mctx.setTransform(1, 0, 0, 1, 0, 0);
-      mctx.clearRect(0, 0, mc.width, mc.height);
-      const dpr = this.display.dpr;
-      mctx.scale(dpr, dpr);
-      drawMap(mctx, g, mc.width / dpr, mc.height / dpr, this.time);
-    }
+    if (this.ui.mapCanvas) this.display.drawMapCanvas(this.ui.mapCanvas, g, this.time);
   }
 
   private drawIdle(): void {
