@@ -5,6 +5,7 @@ import { ZONE_NAMES } from '../sim/content';
 import { allRooms, getRoom } from '../world/world';
 import { img } from './assets';
 import { PALETTES } from './palette';
+import { MARK } from './marks';
 
 function bellShape(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   ctx.beginPath();
@@ -47,10 +48,18 @@ export class Hud {
     for (let i = 0; i < COMBAT.maxResonance; i++) {
       const a0 = -Math.PI / 2 + (i / COMBAT.maxResonance) * Math.PI * 2 + 0.06;
       const a1 = a0 + (Math.PI * 2) / COMBAT.maxResonance - 0.12;
-      ctx.strokeStyle = i < p.resonance ? (p.resonance >= COMBAT.healCost ? '#46e0d0' : '#2a8a84') : 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = i < p.resonance ? (p.resonance >= COMBAT.healCost ? MARK.resoReady : MARK.resoLow) : 'rgba(255,255,255,0.12)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(0, 0, 10, a0, a1);
+      ctx.stroke();
+    }
+    if (p.resonance >= COMBAT.healCost) {
+      // Soin possible : un anneau en plus de la teinte (la couleur seule ne suffit pas).
+      ctx.strokeStyle = MARK.resoReady;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.fillStyle = p.resonance >= COMBAT.healCost ? '#9effef' : '#4a6a70';
@@ -225,8 +234,32 @@ export function drawMap(ctx: CanvasRenderingContext2D, g: GameState, w: number, 
         ctx.fill();
       }
     };
-    if (visited) icon('S', '#ffc46b', 3);
-    if (r.boss && visited) icon('B', g.progress.bosses[r.boss] ? '#6a6e78' : '#ff5a5a', 4);
+    if (visited) icon('S', MARK.bell, 3);
+    if (r.boss && visited) {
+      // Gardien : losange plein à vaincre, creux et barré une fois vaincu.
+      const done = !!g.progress.bosses[r.boss];
+      for (const s of room.spawns.filter((sp) => sp.ch === 'B')) {
+        const cx = x + ((s.tx + 0.5) / room.w) * r.cw * cellW;
+        const cy = y + ((s.ty + 0.5) / room.h) * r.ch * cellH;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 6);
+        ctx.lineTo(cx + 6, cy);
+        ctx.lineTo(cx, cy + 6);
+        ctx.lineTo(cx - 6, cy);
+        ctx.closePath();
+        ctx.lineWidth = 2;
+        if (done) {
+          ctx.strokeStyle = MARK.bossDone;
+          ctx.stroke();
+          ctx.moveTo(cx - 3, cy - 3);
+          ctx.lineTo(cx + 3, cy + 3);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = MARK.bossLive;
+          ctx.fill();
+        }
+      }
+    }
     if (r.id === g.roomId) {
       const p = g.player;
       const px = x + (p.x / (room.w * 16)) * r.cw * cellW;

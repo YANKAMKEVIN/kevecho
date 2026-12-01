@@ -3,6 +3,8 @@ import { hasImg } from '../render/assets';
 import { completion, SLOT_COUNT } from '../save/save';
 import { ABILITIES, ABILITY_ORDER, SHOP } from '../sim/content';
 import { bg, esc, formatTime, imageUrl } from './dom';
+import { endingHtml } from './ending';
+import { deathCause } from './praise';
 import type { MenuHost } from './menunav';
 import type { Settings } from './settings';
 
@@ -135,9 +137,11 @@ export class Ui implements MenuHost {
     this.mount(
       `<div class="title-inner">${logo}
         <p class="subtitle">Rallume les cloches de la cité engloutie</p>
-        <div class="menu">
-          ${canContinue ? '<button class="btn" data-a id="b-continue">Continuer</button>' : ''}
-          <button class="btn${canContinue ? ' ghost' : ''}" data-a id="b-play">${canContinue ? 'Emplacements' : 'Nouvelle partie'}</button>
+      </div>
+      <div class="title-actions">
+        ${canContinue ? '<button class="btn hero" data-a id="b-continue">Continuer</button>' : '<button class="btn hero" data-a id="b-play">Nouvelle partie</button>'}
+        <div class="title-more">
+          ${canContinue ? '<button class="btn ghost" data-a id="b-play">Emplacements</button>' : ''}
           <button class="btn ghost" data-a id="b-options">Options</button>
         </div>
       </div>
@@ -304,20 +308,7 @@ export class Ui implements MenuHost {
   }
 
   ending(g: GameState): void {
-    const p = g.progress;
-    this.mount(
-      `<div class="panel ending"><h2>Le Grand Carillon chante</h2>
-        <p>La Sourdine s'est tue. D'un bout à l'autre de Résonance, les cloches s'éveillent une à une, et la cité engloutie se souvient de sa voix.</p>
-        <div class="stats">
-          <span>Temps</span><span>${formatTime(p.playFrames)}</span>
-          <span>Complétion</span><span>${completion(p)} %</span>
-          <span>Chutes</span><span>${p.deaths}</span>
-          <span>Notes d'écho</span><span>${p.notes}</span>
-        </div>
-        <p style="font-style:italic;color:var(--mute)">Merci d'avoir joué à Résonance.</p>
-        <div class="menu" style="margin:10px auto 0"><button class="btn" data-a id="b-title">Retour au titre</button></div></div>`,
-      'dim',
-    );
+    this.mount(endingHtml(g.progress), 'dim');
     this.current = 'ending';
     this.on('#b-title', () => this.actions.quitToTitle());
     this.focusFirst();
@@ -380,7 +371,7 @@ export class Ui implements MenuHost {
       });
     } else if (key === 'dead') {
       el.style.pointerEvents = 'none';
-      el.innerHTML = '<div class="death">Le silence t\'emporte<small>La dernière cloche sonnée te rappelle…</small></div>';
+      el.innerHTML = `<div class="death">Le silence t'emporte<span class="why">${esc(deathCause(g))}</span><small>La dernière cloche sonnée te rappelle…</small></div>`;
     }
     this.root.appendChild(el);
     this.overlay = el;
