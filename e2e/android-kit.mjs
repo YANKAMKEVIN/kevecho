@@ -146,7 +146,12 @@ export async function rotate(page, r) {
 
 /** L'appli est-elle encore au premier plan ? */
 export async function inForeground() {
-  // Fenêtre qui a le focus (plus sûr que la liste des activités, qui garde la dernière reprise).
+  // Activité au premier plan (topResumedActivity : l'activité reprise en ce moment, pas la
+  // dernière reprise). Le focus des fenêtres ne suffit pas : sur l'émulateur lent, le lanceur
+  // garde parfois le focus alors que l'appli est devant et reçoit les touches ; relancer
+  // l'activité pour rien la met alors en pause puis la reprend, ce qui met la partie en pause.
+  const top = await sh('dumpsys activity activities | grep -E "topResumedActivity" | head -1');
+  if (top.trim()) return top.includes(PKG);
   return (await sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2')).includes(PKG);
 }
 

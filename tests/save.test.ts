@@ -70,7 +70,29 @@ describe('sauvegarde', () => {
       expect(r.progress.abilities).toEqual({ elan: true, agrippe: true });
       expect(r.progress.talked).toEqual({});
       expect(r.progress.notes).toBe(40);
+      expect(r.progress.tutorialDone).toBe(true);
     }
+  });
+
+  it('migre une sauvegarde v2 : partie déjà commencée, premier geste guidé considéré comme fait', () => {
+    const v2 = { ...newProgress(), notes: 12 } as Record<string, unknown>;
+    delete v2.tutorialDone;
+    const r = decode(JSON.stringify({ v: 2, savedAt: 5, checksum: checksum(JSON.stringify(v2)), data: v2 }));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.migratedFrom).toBe(2);
+      expect(r.progress.tutorialDone).toBe(true);
+      expect(r.progress.notes).toBe(12);
+    }
+  });
+
+  it('une nouvelle partie garde le guidage tant que le premier geste n\'est pas fait', () => {
+    expect(newProgress().tutorialDone).toBe(false);
+    const r = decode(encode(newProgress()));
+    expect(r.ok && r.progress.tutorialDone).toBe(false);
+    const done = decode(encode({ ...newProgress(), tutorialDone: true }));
+    expect(done.ok && done.progress.tutorialDone).toBe(true);
+    expect(sanitize({ tutorialDone: 'oui' }).tutorialDone).toBe(false);
   });
 
   it('répare les champs aberrants', () => {

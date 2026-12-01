@@ -14,6 +14,14 @@ Lio, petite sonneuse de cloches, descend dans Résonance, une cité engloutie so
 - 10 types d'ennemis, cloches de repos (sauvegarde et soin), boutique de Tintin, fragments de vitalité, coffres, carte de Résonance.
 - Musique et effets générés en direct (cloches FM, WebAudio), une ambiance par région.
 
+## Premiers pas (version 1.3)
+
+- **Accueil à un seul gros bouton** doré (« Nouvelle partie », puis « Continuer »), sous le pouce à 75 % de la hauteur ; Emplacements et Options passent en petits boutons discrets.
+- **Un toucher avant de jouer.** Au tout début, une main fantôme désigne le joystick (« Glisse vers la droite pour marcher »), puis le bouton Saut, cible éclairée et reste de l'écran assombri. La main ne prend pas le doigt : on touche à travers elle. Une fois les deux gestes faits, le guidage ne revient plus (drapeau `tutorialDone` de la sauvegarde, version 3 ; une partie d'avant la 1.3 en est dispensée). Au clavier, la consigne s'écrit « ← → pour marcher », puis « Espace pour sauter ».
+- **Fin de partie** : un titre de victoire qui change d'une partie à l'autre, une phrase qui nomme la performance (temps, chutes, exploration), puis ce qui reste à trouver pour atteindre 100 %, en dernier ; chaque ligne arrive 300 ms après la précédente (tout d'un coup en mouvement réduit) et « Retour au titre » répond tout de suite.
+- **Chute expliquée** : sous « Le silence t'emporte », une ligne dit pourquoi (pointes ou eaux noires, gardien, ennemi le plus proche) ; la partie repart seule à la dernière cloche.
+- **Jamais la couleur seule** : sur la carte, un gardien à vaincre est un losange plein, un gardien vaincu un losange creux et barré ; la jauge de résonance s'entoure d'un anneau quand le soin est possible.
+
 ## Commandes
 
 | Action | Clavier | Manette | Tactile |
@@ -84,6 +92,7 @@ npm run e2e         # Playwright : ordinateur et mobile (PW_PORT pour changer de
 - **Cadence** : la simulation reste à 60 pas par seconde quelle que soit la fréquence de l'écran (30 et 120 Hz simulés) ; la mesure retire le temps abandonné quand le navigateur gèle, pour ne pas échouer sur une machine chargée.
 - **Clavier et manette** (`e2e/clavier-manette.spec.ts`, manette simulée) : chaque menu se parcourt et se valide sans souris ; aucune touche de menu ne fait sauter Lio à la reprise.
 - **Captures de référence** (`e2e/captures.spec.ts`) : 7 écrans sur ordinateur et sur mobile, comparés à chaque CI. Après un changement visuel voulu : `npx playwright test captures --update-snapshots`.
+- **Grille du top 10 mobile** (`e2e/grille.spec.ts`, sur le Pixel 7) : bouton principal d'au moins 240 × 52 px centré entre 72 et 79 % de la hauteur (aussi sur un 640 × 360), un seul toucher avant de jouer, premier geste en moins de 10 s, main visible puis disparue pour de bon, toucher à travers la main, contrastes d'au moins 4,5:1, cibles d'au moins 44 px, fin en file et chute expliquée. Tests unitaires associés : `tests/guide.test.ts`, `tests/praise.test.ts`, `tests/palette.test.ts` (contrastes et daltonisme simulé, ΔE ≥ 10).
 - **Structure** (`tests/structure.test.ts`) : aucun fichier de plus de 400 lignes, simulation sans DOM ni rendu.
 - **Mesure de perf** (`e2e/perf.spec.ts`) : temps de calcul par image, images par seconde et 95e centile dans une salle peuplée, sans ralentissement puis processeur ralenti ×4. Les chiffres vont dans `test-results/perf-*.json`, dans le résumé du job CI et en artefact `perf`.
 

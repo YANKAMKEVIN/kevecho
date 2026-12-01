@@ -1,3 +1,5 @@
+import type { GameState } from '../core/types';
+import { drawMap } from './hud';
 import type { Renderer } from './renderer';
 
 /**
@@ -31,6 +33,16 @@ export class Display {
       c.width = w;
       c.height = h;
     }
+  }
+
+  /** Carte de Résonance, redessinée à chaque image sur son propre canevas. */
+  drawMapCanvas(mc: HTMLCanvasElement, g: GameState, time: number): void {
+    this.sizeMapCanvas(mc);
+    const mctx = mc.getContext('2d') as CanvasRenderingContext2D;
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.clearRect(0, 0, mc.width, mc.height);
+    mctx.scale(this.dpr, this.dpr);
+    drawMap(mctx, g, mc.width / this.dpr, mc.height / this.dpr, time);
   }
 
   /** Qualité automatique, appelée à chaque image de jeu (hors pause). */

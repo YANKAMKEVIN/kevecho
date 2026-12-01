@@ -171,6 +171,43 @@ test.describe('clavier', () => {
     await staysGrounded(page);
   });
 
+  test('titre avec une partie : Continuer, puis les boutons discrets, dans l\'ordre des flèches', async ({ page }) => {
+    await boot(page);
+    await playing(page);
+    await kev(page, (k) => k.save());
+    await page.reload();
+    await expect.poll(() => focused(page)).toBe('b-continue');
+    await page.keyboard.press('ArrowDown');
+    expect(await focused(page)).toBe('b-play');
+    await page.keyboard.press('ArrowDown');
+    expect(await focused(page)).toBe('b-options');
+    await page.keyboard.press('ArrowDown');
+    expect(await focused(page)).toBe('b-continue');
+  });
+
+  test('premier geste guidé au clavier : la consigne s\'efface après un pas et un saut', async ({ page }) => {
+    await boot(page);
+    await page.keyboard.press('Enter');
+    const label = page.locator('.coach-label');
+    await expect(label).toHaveText('← → pour marcher');
+    await expect(page.getByTestId('main-guide')).toBeHidden();
+    await page.keyboard.down('ArrowRight');
+    await expect(label).toHaveText('Espace pour sauter');
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.press('Space');
+    await expect(page.locator('#coach')).toBeHidden();
+    await expect.poll(() => raw<boolean>(page, 'return g.progress.tutorialDone;')).toBe(true);
+  });
+
+  test('fin : « Retour au titre » a la main et répond à Entrée', async ({ page }) => {
+    await boot(page);
+    await playing(page);
+    await raw(page, "g.mode = 'ending'; g.endingTimer = 151;");
+    await expect.poll(() => focused(page)).toBe('b-title');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => kev(page, (k) => k.ui())).toBe('title');
+  });
+
   test('Échap frappé aussitôt après « Jouer » ouvre bien la pause', async ({ page }) => {
     await boot(page);
     // Clic et touche dans la même tâche : la boucle n'a pas encore vu la fermeture de l'écran titre.

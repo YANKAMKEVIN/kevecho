@@ -18,3 +18,13 @@ export function imageUrl(name: string): string {
 
 export const bg = (name: string): string => (hasImg(name) ? `background-image:url('${imageUrl(name)}')` : '');
 
+
+/** Plein écran (bascule) ; sans effet là où il n'existe pas (iOS). */
+export function toggleFullscreen(): void {
+  try {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+  } catch {
+    /* non pris en charge (iOS) */
+  }
+}

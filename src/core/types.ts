@@ -112,6 +112,8 @@ export interface Progress {
   playFrames: number;
   deaths: number;
   talked: Record<string, number>;
+  /** Premier geste guidé fait (main fantôme) : le guidage ne revient plus. */
+  tutorialDone: boolean;
 }
 
 export type GameEventType =

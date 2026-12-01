@@ -21,8 +21,8 @@ export default defineConfig({
   },
   webServer: { command: `npx vite preview --port ${PORT} --strictPort`, url: URL, reuseExistingServer: false, timeout: 60_000 },
   projects: [
-    // La partie rejouée en entier tourne une fois, sur ordinateur ; les commandes tactiles, sur mobile.
-    { name: 'ordinateur', testIgnore: /mobile\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
+    // La partie rejouée en entier tourne une fois, sur ordinateur ; les commandes tactiles et la grille du top 10, sur mobile.
+    { name: 'ordinateur', testIgnore: /mobile\.spec|grille\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
     { name: 'mobile', testIgnore: /replay\.spec|clavier-manette\.spec/, use: { ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true } },
   ],
 });

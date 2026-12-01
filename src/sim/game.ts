@@ -19,6 +19,7 @@ export function newProgress(): Progress {
   return {
     abilities: {}, bosses: {}, fragments: {}, chests: {}, broken: {}, visited: {}, shop: {}, talked: {},
     notes: 0, maxHp: COMBAT.baseHp, bellRoom: START_ROOM, bellX: 0, bellY: 0, playFrames: 0, deaths: 0,
+    tutorialDone: false,
   };
 }
 
