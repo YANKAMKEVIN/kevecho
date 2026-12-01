@@ -10,7 +10,7 @@ import { allRooms, getRoom } from '../world/world';
  * - validation stricte et réparation des champs abîmés ;
  * - double écriture (principale + secours) pour survivre à une écriture coupée.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SLOT_COUNT = 3;
 
 export interface SaveEnvelope {
@@ -68,6 +68,8 @@ const MIGRATIONS: Record<number, Migration> = {
     out.shop ??= {};
     return out;
   },
+  /** v2 → v3 : drapeau du premier geste guidé ; une partie déjà commencée n'a plus besoin de la main fantôme. */
+  2: (d) => ({ ...d, tutorialDone: true }),
 };
 
 function isObj(v: unknown): v is Record<string, unknown> {
@@ -138,6 +140,7 @@ export function sanitize(raw: unknown): Progress {
     playFrames: Math.floor(num(raw.playFrames, 0, 0, Number.MAX_SAFE_INTEGER)),
     deaths: Math.floor(num(raw.deaths, 0, 0, 999999)),
     talked,
+    tutorialDone: raw.tutorialDone === true,
   };
 }
 
