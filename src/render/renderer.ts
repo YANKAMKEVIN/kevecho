@@ -290,8 +290,9 @@ export class Renderer {
     const px = p.x + p.w / 2 - this.cam.x;
     const py = p.y + p.h / 2 - this.cam.y;
     if (darkness > 0.02) {
-      const r = 150 + Math.sin(time / 30) * 4;
-      const grad = ctx.createRadialGradient(px, py, 20, px, py, r);
+      // Lumière large : sur un téléphone, la salle autour de Lio reste lisible.
+      const r = 260 + Math.sin(time / 30) * 4;
+      const grad = ctx.createRadialGradient(px, py, 60, px, py, r);
       grad.addColorStop(0, 'rgba(6,5,14,0)');
       grad.addColorStop(1, `rgba(6,5,14,${darkness})`);
       ctx.fillStyle = grad;
@@ -306,9 +307,9 @@ export class Renderer {
     ctx.fillRect(px - 70, py - 70, 140, 140);
     ctx.globalCompositeOperation = 'source-over';
     // Vignette cinéma.
-    const v = ctx.createRadialGradient(this.viewW / 2, this.viewH / 2, this.viewH * 0.45, this.viewW / 2, this.viewH / 2, this.viewW * 0.75);
+    const v = ctx.createRadialGradient(this.viewW / 2, this.viewH / 2, this.viewH * 0.55, this.viewW / 2, this.viewH / 2, this.viewW * 0.8);
     v.addColorStop(0, 'rgba(0,0,0,0)');
-    v.addColorStop(1, 'rgba(0,0,0,0.55)');
+    v.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = v;
     ctx.fillRect(0, 0, this.viewW, this.viewH);
   }
