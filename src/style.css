@@ -132,15 +132,15 @@ body { font-family: var(--serif); touch-action: none; user-select: none; -webkit
 .stick-base.active { opacity: 1; }
 .stick-knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle at 35% 35%, #ffe9a8, var(--bronze)); box-shadow: 0 0 16px rgba(255,196,107,.5); }
 .pad { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 230px; height: 200px; pointer-events: none; }
-.tb { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 2px solid rgba(255,215,122,.55); background: radial-gradient(circle at 35% 30%, rgba(60,50,110,.75), rgba(16,20,42,.75)); color: var(--cream); font-family: var(--title); font-size: 11px; letter-spacing: .04em; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+.tb { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 2px solid rgba(255,215,122,.9); background: radial-gradient(circle at 35% 30%, rgba(74,62,132,.95), rgba(20,24,52,.95)); color: var(--cream); font-family: var(--title); font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.8); letter-spacing: .04em; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.5); }
 .tb.on { background: radial-gradient(circle at 35% 30%, rgba(255,215,122,.9), rgba(201,135,58,.9)); color: var(--night); transform: scale(.94); }
 .tb-jump { width: 84px; height: 84px; right: 0; bottom: 0; font-size: 13px; }
 .tb-attack { width: 70px; height: 70px; right: 94px; bottom: 6px; }
 .tb-dash { width: 60px; height: 60px; right: 18px; bottom: 96px; }
-.tb-echo { width: 56px; height: 56px; right: 92px; bottom: 90px; border-color: rgba(70,224,208,.7); }
+.tb-echo { width: 56px; height: 56px; right: 92px; bottom: 90px; border-color: rgba(70,224,208,.95); }
 .tb-heal { width: 50px; height: 50px; right: 160px; bottom: 82px; }
 .topbtns { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
-.tb-small { font-family: var(--title); font-size: 12px; color: var(--cream); background: rgba(16,20,42,.7); border: 1.5px solid rgba(255,215,122,.5); border-radius: 999px; padding: 7px 12px; min-width: 48px; min-height: 44px; touch-action: none; }
+.tb-small { font-family: var(--title); font-size: 12px; color: var(--cream); background: rgba(16,20,42,.92); border: 1.5px solid rgba(255,215,122,.85); border-radius: 999px; padding: 7px 12px; min-width: 48px; min-height: 44px; touch-action: none; }
 
 /* ---------- Premier geste guidé ---------- */
 .coach { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
