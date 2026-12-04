@@ -157,10 +157,10 @@ async function smallest(page: Page, sel: string): Promise<number> {
 
 test('les cibles tactiles font au moins 44 px (jeu, pause, options, boutique)', async ({ page }) => {
   await play(page);
-  expect(await smallest(page, '.tb, .tb-small')).toBeGreaterThanOrEqual(44);
+  expect(await smallest(page, '.tb, .tb-small')).toBeGreaterThanOrEqual(48);
   await page.locator('[data-menu="pause"]').tap();
   await expect(page.locator('#b-resume')).toBeVisible();
-  expect(await smallest(page, '.screen .btn')).toBeGreaterThanOrEqual(44);
+  expect(await smallest(page, '.screen .btn')).toBeGreaterThanOrEqual(48);
   await page.locator('#b-options').tap();
   await expect(page.locator('[data-cycle="touch"]')).toBeVisible();
   expect(await smallest(page, '.screen .btn, .toggle')).toBeGreaterThanOrEqual(24);
