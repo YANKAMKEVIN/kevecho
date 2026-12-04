@@ -45,6 +45,8 @@
    portée et, sur chaque bouton, le retard --pd de son passage). Un bouton n'apparaît
    qu'au premier passage, puis garde sa rémanence (--rest) et se ravive à chaque onde.
    Celui qui a la main (focus, survol) reste toujours à pleine lumière. */
+/* Le champ rogne l'onde : agrandie, elle ne doit jamais ajouter de zone défilable à l'écran. */
+.ping-field { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .ping-wave { position: absolute; left: var(--px, 50%); top: var(--py, 50%); width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; border: 1px solid var(--phos); box-shadow: 0 0 6px 1px rgba(255, 176, 0, .45), inset 0 0 6px 1px rgba(255, 176, 0, .3); pointer-events: none; opacity: 0; animation: ping 5s linear infinite; will-change: transform, opacity; }
 @keyframes ping { 0% { transform: scale(0); opacity: .95 } 28% { transform: scale(var(--ps, 5)); opacity: 0 } 100% { transform: scale(var(--ps, 5)); opacity: 0 } }
 .echo { opacity: var(--rest); animation: echo-in .5s linear var(--pd, 0s) 1 backwards, echo 5s linear calc(var(--pd, 0s) + 5s) infinite; }

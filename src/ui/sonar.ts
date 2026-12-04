@@ -54,12 +54,17 @@ export function armSonar(screen: HTMLElement, warm = false): void {
     ey = e.top + e.height / 2 - r.top;
   }
   const reach = pingReach(ex, ey, r.width, r.height);
-  let wave = screen.querySelector<HTMLElement>(':scope > .ping-wave');
+  let wave = screen.querySelector<HTMLElement>(':scope > .ping-field > .ping-wave');
   if (!wave) {
+    // L'onde grandit bien au-delà de l'écran : elle vit dans un champ qui la rogne, sinon
+    // elle rendrait l'écran défilable et les boutons glisseraient sous le doigt à chaque cycle.
+    const field = document.createElement('div');
+    field.className = 'ping-field';
+    field.setAttribute('aria-hidden', 'true');
     wave = document.createElement('div');
     wave.className = 'ping-wave';
-    wave.setAttribute('aria-hidden', 'true');
-    screen.prepend(wave);
+    field.append(wave);
+    screen.prepend(field);
     // Un bouton déjà apparu, ciblé ou survolé ne repart plus du noir : quand il perd
     // la main, il retombe à sa rémanence, jamais à zéro.
     screen.addEventListener('animationend', (e) => {
