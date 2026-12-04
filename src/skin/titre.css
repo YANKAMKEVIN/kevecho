@@ -1,0 +1,54 @@
+/* ---------- Écran titre : la cité vue par l'échosondeur ----------
+   À gauche, la lunette (la peinture du titre, en phosphore ambre, sous un réticule de
+   distances) ; à droite, le pupitre : lettrage, relevé des cloches, puis les contacts.
+   Le bouton principal garde son centre à 75 % de la hauteur, sous le pouce. */
+.title-screen { --D: min(128vh, 54vw); --cx: 29vw; --col: calc(var(--cx) + var(--D) / 2 + 20px); --edge: max(14px, env(safe-area-inset-right)); background: var(--scan), var(--glass); display: block; }
+.scope { position: absolute; left: calc(var(--cx) - var(--D) / 2); top: calc(50% - var(--D) / 2); width: var(--D); height: var(--D); border-radius: 50%; overflow: hidden; background: var(--glass); box-shadow: 0 0 0 1px var(--phos-rest), 0 0 0 7px var(--glass), 0 0 0 8px var(--dim), 0 0 46px rgba(255, 176, 0, .16); }
+/* La peinture, ramenée à la seule teinte du phosphore (sa lumière est gardée). */
+.scope-img { position: absolute; inset: 0; background: 62% 50% / cover no-repeat; opacity: .85; }
+.scope-img::after { content: ''; position: absolute; inset: 0; background: var(--phos); mix-blend-mode: color; }
+/* Réticule : cercles de distance, croix, trames, bord assombri. */
+.scope-grat { position: absolute; inset: 0; border-radius: 50%; background:
+  linear-gradient(rgba(255, 176, 0, .3), rgba(255, 176, 0, .3)) center / 100% 1px no-repeat,
+  linear-gradient(rgba(255, 176, 0, .3), rgba(255, 176, 0, .3)) center / 1px 100% no-repeat,
+  repeating-radial-gradient(circle closest-side at center, transparent 0 calc(20% - 1px), rgba(255, 176, 0, .3) calc(20% - 1px) 20%),
+  var(--scan),
+  radial-gradient(circle closest-side at center, rgba(7, 9, 12, 0) 55%, rgba(7, 9, 12, .78) 100%); }
+/* Couronne des relèvements : un trait tous les 10°. */
+.scope-grat::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(from -.4deg, var(--phos) 0 .8deg, transparent .8deg 10deg);
+  -webkit-mask: radial-gradient(circle closest-side at center, transparent calc(100% - 9px), #000 calc(100% - 9px)); mask: radial-gradient(circle closest-side at center, transparent calc(100% - 9px), #000 calc(100% - 9px)); }
+.scope-core { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--phos); box-shadow: 0 0 12px 3px rgba(255, 176, 0, .7); }
+.scope-deg { position: absolute; top: 50%; margin-top: 4px; font-size: 12px; letter-spacing: .08em; color: var(--phos); text-shadow: 0 0 4px var(--glass), 0 0 4px var(--glass); }
+.scope-deg.w { left: 16px; }
+.scope-deg.e { right: 16px; }
+
+.console { position: absolute; left: var(--col); right: var(--edge); top: max(12px, env(safe-area-inset-top)); bottom: calc(25% + 34px); display: flex; flex-direction: column; }
+.con-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--dim); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--ice-dim); }
+.con-head b { font-weight: 400; color: var(--phos); }
+.version { font-size: 12px; letter-spacing: .08em; color: var(--ice-dim); text-transform: none; }
+.con-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 1.6vh, 14px); min-height: 0; }
+.logo-text { font-family: var(--mono); font-weight: 400; font-size: clamp(32px, 5.2vw, 76px); line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: var(--phos); text-shadow: 0 0 14px rgba(255, 176, 0, .55), 0 0 2px rgba(255, 176, 0, .9); margin: 0; white-space: nowrap; }
+/* Le curseur du relevé : seule chose qui bat sur le pupitre. */
+.logo-text::after { content: ''; display: inline-block; width: .5em; height: .09em; margin-left: .12em; background: var(--phos); animation: blink 1.2s steps(1) infinite; }
+.subtitle { font-family: var(--serif); font-style: italic; font-size: clamp(15px, 2.1vw, 22px); line-height: 1.2; color: var(--ice); margin: 0; }
+.con-data { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ice-dim); }
+.con-data .bells { display: flex; gap: 5px; }
+.con-data .bells i { width: 9px; height: 12px; border: 1px solid var(--phos-rest); border-radius: 5px 5px 0 0; }
+.con-data .bells i.on { background: var(--phos); border-color: var(--phos); box-shadow: var(--glow); }
+.con-data b { font-weight: 400; color: var(--phos); }
+
+.title-actions { position: absolute; left: var(--col); right: var(--edge); top: calc(75% - 28px); display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.title-more { display: flex; gap: 8px; }
+.title-more .btn { flex: 1; min-width: 0; padding-right: 8px; letter-spacing: .06em; }
+.hint { margin: 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ice-dim); }
+@keyframes blink { 50% { opacity: .25 } }
+
+/* Chargement : le tube chauffe. */
+.loading { flex-direction: column; gap: 14px; background: var(--scan), var(--glass); }
+.loading .logo-text { font-size: 34px; }
+.loading .bar { width: min(60vw, 320px); height: 8px; border: 1px solid var(--dim); padding: 1px; overflow: hidden; }
+.loading .bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--phos) 0 6px, transparent 6px 8px); transition: width .2s; }
+
+
+/* Petit téléphone : le pupitre est étroit, le contact principal garde son libellé entier. */
+@media (max-width: 700px) { .title-screen .btn.hero { font-size: 17px; letter-spacing: .08em; padding-right: 12px; } .title-screen .btn.hero::after { display: none; } .title-more .btn { font-size: 12px; letter-spacing: 0; padding-left: 30px; padding-right: 4px; } .title-more .btn::before { left: 11px; } }

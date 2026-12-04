@@ -55,7 +55,7 @@ export function nextReward(p: Progress): string {
   if (frags > 0) left.push(plural(frags, 'fragment de vitalité', 'fragments de vitalité'));
   if (rooms > 0) left.push(plural(rooms, 'salle à découvrir', 'salles à découvrir'));
   if (left.length === 0) return 'Cité explorée à 100 % : chaque cloche chante. Saurais-tu la retraverser plus vite ?';
-  return `Pour atteindre 100 % : ${left.join(' et ')}. « Continuer », au titre, te ramène dans la cité.`;
+  return `Pour atteindre 100 % : ${left.join(' et ')}. « Reprendre l'écho », au titre, te ramène dans la cité.`;
 }
 
 const ENEMY_NAMES: Record<EnemyKind, string> = {

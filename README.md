@@ -14,9 +14,23 @@ Lio, petite sonneuse de cloches, descend dans Résonance, une cité engloutie so
 - 10 types d'ennemis, cloches de repos (sauvegarde et soin), boutique de Tintin, fragments de vitalité, coffres, carte de Résonance.
 - Musique et effets générés en direct (cloches FM, WebAudio), une ambiance par région.
 
+## Identité : l'écran de sonar (version 1.4)
+
+L'interface est l'instrument avec lequel on écoute la cité : un échosondeur à phosphore ambre. Elle ne ressemble à aucun autre jeu de Kevin Creations.
+
+- **Matière** : verre de tube cathodique (`#07090C`) balayé de trames, phosphore ambre (`#FFB000`), phosphore éteint (`#3A2A00`), givre (`#D8DEE6`). Les fenêtres sont des écrans à coins coupés, sans carte arrondie. Tout est dessiné en CSS et en Canvas, sans image.
+- **Lettrage** : Share Tech Mono pour l'instrument (titres, boutons, relevés, HUD) ; Cormorant Garamond reste la voix des habitants (dialogues, récit de fin).
+- **Bouton** : un « contact » verrouillé par quatre équerres, avec son plot en losange (creux au repos, plein quand il a la main).
+- **Vocabulaire** : on ne « joue » pas, on **sonde** ; avec une partie en cours, on **reprend l'écho**.
+- **Mouvement** : toutes les 5 s, une onde part de l'émetteur de l'écran (le centre de la lunette au titre, le plot de l'en-tête dans une fenêtre). Les boutons n'apparaissent que lorsqu'elle les touche, puis gardent une rémanence et se ravivent à chaque passage.
+- **Accessibilité de l'onde** : un bouton est toujours dans la page, atteignable au clavier, à la manette et au doigt, même avant d'être éclairé (au plus 1,4 s). Au repos, sa rémanence garde un contraste de 5,6:1 ; celui qui a la main est à pleine lumière, cadre fermé ; avec `prefers-reduced-motion`, il n'y a pas d'onde et tout est affiché fixe. L'animation ne touche que `transform` et `opacity` ; les retards sont calculés une fois, au montage de l'écran (`src/ui/sonar.ts`).
+- **Écran titre** : à gauche la lunette (la peinture du titre ramenée à la teinte du phosphore, sous son réticule), à droite le pupitre (lettrage, relevé des cloches rallumées de la dernière partie).
+- **En jeu** : jauge de résonance en petite lunette, cloches de vie en phosphore, barre de gardien à crans, invites et nom des zones dans le lettrage de l'instrument ; commandes tactiles en verre opaque cerclé d'ambre.
+- Habillage dans `src/skin/` (`phosphore.css`, `titre.css`, `menus.css`, `jeu.css`), vérifié par `tests/habillage.test.ts` et `tests/palette.test.ts`.
+
 ## Premiers pas (version 1.3)
 
-- **Accueil à un seul gros bouton** doré (« Nouvelle partie », puis « Continuer »), sous le pouce à 75 % de la hauteur ; Emplacements et Options passent en petits boutons discrets.
+- **Accueil à un seul gros bouton** (« Sonder », puis « Reprendre l'écho »), sous le pouce à 75 % de la hauteur ; Emplacements et Options passent en petits boutons discrets.
 - **Un toucher avant de jouer.** Au tout début, une main fantôme désigne le joystick (« Glisse vers la droite pour marcher »), puis le bouton Saut, cible éclairée et reste de l'écran assombri. La main ne prend pas le doigt : on touche à travers elle. Une fois les deux gestes faits, le guidage ne revient plus (drapeau `tutorialDone` de la sauvegarde, version 3 ; une partie d'avant la 1.3 en est dispensée). Au clavier, la consigne s'écrit « ← → pour marcher », puis « Espace pour sauter ».
 - **Fin de partie** : un titre de victoire qui change d'une partie à l'autre, une phrase qui nomme la performance (temps, chutes, exploration), puis ce qui reste à trouver pour atteindre 100 %, en dernier ; chaque ligne arrive 300 ms après la précédente (tout d'un coup en mouvement réduit) et « Retour au titre » répond tout de suite.
 - **Chute expliquée** : sous « Le silence t'emporte », une ligne dit pourquoi (pointes ou eaux noires, gardien, ennemi le plus proche) ; la partie repart seule à la dernière cloche.
@@ -70,7 +84,7 @@ open ios/App/App.xcodeproj
 - Code découpé par domaine : `core` (constantes, entrées), `world` (salles, tuiles), `sim` (joueur, ennemis, boss, combat, interactions), `render` (décor, sprites, particules, interface en jeu), `audio`, `save`, `ui`, `bot`.
 - Sauvegarde versionnée : enveloppe `{ v, savedAt, checksum, data }`, migrations, nettoyage des données, copie de secours automatique, 3 emplacements.
 - Mobile : contrôles tactiles adaptés aux capacités acquises (une tape plus brève qu'une image compte quand même), vibrations, mise à l'échelle par recouvrement, devicePixelRatio plafonné à 2, pause automatique quand l'onglet est caché, seule la partie visible des tuiles est dessinée, boucle sans allocation par image, qualité automatique qui baisse la résolution si l'appareil peine, invitation à tourner l'écran.
-- Les illustrations sont facultatives : chaque image manquante a un rendu procédural de repli. Les polices (Cinzel, Cormorant Garamond, licence OFL) sont embarquées : le jeu s'affiche à l'identique hors ligne.
+- Les illustrations sont facultatives : chaque image manquante a un rendu procédural de repli. Les polices (Share Tech Mono, Cormorant Garamond, licence OFL) sont embarquées : le jeu s'affiche à l'identique hors ligne.
 - Si le navigateur refuse d'enregistrer (stockage plein ou bloqué), un bandeau le dit tant que la sauvegarde échoue.
 
 ## Tests

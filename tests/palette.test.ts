@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { MARK } from '../src/render/marks';
 import { type Deficiency, type Rgb, contrast, deltaE, hex, simulate } from './support/vision';
 
-const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+/** Tout l'habillage : le socle et les feuilles de src/skin/. */
+const css = ['style.css', 'skin/phosphore.css', 'skin/titre.css', 'skin/menus.css', 'skin/jeu.css']
+  .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'))
+  .join('\n');
 const token = (name: string): Rgb => {
   const m = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
   if (!m) throw new Error(`jeton introuvable : ${name}`);
@@ -12,25 +15,36 @@ const token = (name: string): Rgb => {
 /** Couleur translucide posée sur un fond opaque (alpha composé). */
 const over = (c: Rgb, a: number, bg: Rgb): Rgb => c.map((v, i) => Math.round(v * a + (bg[i] as number) * (1 - a))) as Rgb;
 
-const PAGE: Rgb = [5, 6, 12]; // #05060c, fond de la page
-const PANEL = over([14, 16, 34], 0.92, [70, 60, 110]); // --panel posé sur un décor assez clair (pire cas raisonnable)
+const GLASS = token('glass'); // verre du tube : fond de la page, des fenêtres et des boutons
 const DEFICIENCIES: Deficiency[] = ['protanopie', 'deutéranopie', 'tritanopie'];
 
 describe('palette : lisibilité (4,5:1 au moins)', () => {
-  it('les textes clairs sur la nuit et sur les panneaux', () => {
-    for (const bg of [PAGE, token('night'), PANEL]) {
-      for (const fg of ['cream', 'gold', 'amber', 'teal', 'mute']) {
+  it('la planche : verre, phosphore ambre, phosphore éteint, givre', () => {
+    expect([token('glass'), token('phos'), token('dim'), token('ice')]).toEqual([hex('#07090c'), hex('#ffb000'), hex('#3a2a00'), hex('#d8dee6')]);
+  });
+
+  it('les textes sur le verre, y compris sous le fond teinté d’un bouton', () => {
+    const tinted = over(token('dim'), 0.4, GLASS);
+    for (const bg of [GLASS, tinted]) {
+      for (const fg of ['phos', 'ice', 'phos-rest', 'ice-dim']) {
         expect(contrast(token(fg), bg), `${fg} sur ${bg.join(',')}`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
 
-  it('le texte nuit sur le bouton d’action doré, du haut au bas du dégradé', () => {
-    for (const bg of [hex('#ffe7a6'), token('gold'), token('amber')]) expect(contrast(token('night'), bg)).toBeGreaterThanOrEqual(4.5);
+  it('un bouton au repos (rémanence) reste lisible : phosphore à --rest sur le verre', () => {
+    const rest = Number(css.match(/--rest:\s*([\d.]+)/)?.[1]);
+    expect(rest).toBeGreaterThan(0.5);
+    expect(rest).toBeLessThan(1);
+    expect(contrast(over(token('phos'), rest, GLASS), GLASS)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('la vidéo inverse (alerte de sauvegarde, bouton tactile enfoncé) : verre sur phosphore', () => {
+    expect(contrast(GLASS, token('phos'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('pas de blanc pur en fond ni de noir pur en texte', () => {
-    expect(css).not.toMatch(/--(cream|night):\s*#(fff|ffffff|000|000000)\b/i);
+    expect(css).not.toMatch(/--(ice|glass):\s*#(fff|ffffff|000|000000)\b/i);
   });
 });
 

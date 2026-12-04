@@ -1,12 +1,13 @@
 import type { GameState, Progress } from '../core/types';
-import { hasImg } from '../render/assets';
 import { completion, SLOT_COUNT } from '../save/save';
 import { ABILITIES, ABILITY_ORDER, SHOP } from '../sim/content';
-import { bg, esc, formatTime, imageUrl } from './dom';
+import { bg, esc, formatTime } from './dom';
 import { endingHtml } from './ending';
 import { deathCause } from './praise';
 import type { MenuHost } from './menunav';
 import type { Settings } from './settings';
+import { armSonar } from './sonar';
+import { titleHtml } from './title';
 
 export interface SlotInfo { exists: boolean; progress?: Progress; savedAt?: number }
 
@@ -42,7 +43,10 @@ export class Ui implements MenuHost {
   /** Canevas de la carte, redessiné par l'application. */
   mapCanvas: HTMLCanvasElement | null = null;
 
-  constructor(private root: HTMLElement, private actions: UiActions, private settings: Settings) {}
+  constructor(private root: HTMLElement, private actions: UiActions, private settings: Settings) {
+    // L'onde suit la mise en page : émetteur et retards recalculés quand la fenêtre change.
+    window.addEventListener('resize', () => this.screen && armSonar(this.screen, true));
+  }
 
   private mount(html: string, cls: string): HTMLElement {
     this.clearScreen();
@@ -57,6 +61,7 @@ export class Ui implements MenuHost {
         this.actions.click();
       });
     });
+    armSonar(el);
     return el;
   }
 
@@ -122,7 +127,7 @@ export class Ui implements MenuHost {
 
   loading(done: number, total: number): void {
     if (this.current !== 'loading') {
-      this.mount('<div class="logo-text" style="font-size:40px">Résonance</div><div class="bar"><i></i></div>', 'loading');
+      this.mount('<div class="logo-text">Résonance</div><div class="bar"><i></i></div>', 'loading');
       this.current = 'loading';
     }
     const bar = this.screen?.querySelector<HTMLElement>('.bar i');
@@ -133,23 +138,8 @@ export class Ui implements MenuHost {
     const slots = this.actions.slots();
     const last = this.settings.lastSlot;
     const canContinue = !!slots[last]?.exists;
-    const logo = hasImg('logo') ? `<img class="logo" src="${imageUrl('logo')}" alt="Résonance" />` : '<h1 class="logo-text">Résonance</h1>';
-    this.mount(
-      `<div class="title-inner">${logo}
-        <p class="subtitle">Rallume les cloches de la cité engloutie</p>
-      </div>
-      <div class="title-actions">
-        ${canContinue ? '<button class="btn hero" data-a id="b-continue">Continuer</button>' : '<button class="btn hero" data-a id="b-play">Nouvelle partie</button>'}
-        <div class="title-more">
-          ${canContinue ? '<button class="btn ghost" data-a id="b-play">Emplacements</button>' : ''}
-          <button class="btn ghost" data-a id="b-options">Options</button>
-        </div>
-      </div>
-      <div class="hint">Clavier, manette ou tactile</div>
-      <div class="version">v${esc(version)}</div>`,
-      'title-screen',
-    );
-    if (this.screen) this.screen.style.cssText = bg('titre');
+    const lit = canContinue ? Object.keys(slots[last]?.progress?.bosses ?? {}).length : 0;
+    this.mount(titleHtml(version, canContinue, lit), 'title-screen');
     this.current = 'title';
     this.on('#b-continue', () => this.actions.startSlot(last, false));
     this.on('#b-play', () => (canContinue ? this.slots(version) : this.actions.startSlot(this.firstFreeSlot(slots), true)));
@@ -221,7 +211,7 @@ export class Ui implements MenuHost {
         <label class="row">Tremblements d'écran <input type="checkbox" class="toggle" data-set="shake"${s.shake ? ' checked' : ''} /></label>
         <div class="row">Contrôles tactiles ${sel('touch', s.touch)}</div>
         <div class="row">Qualité graphique ${sel('quality', s.quality)}</div>
-        <div class="row">Plein écran <button class="btn ghost" style="padding:6px 14px" data-a id="b-fs">Basculer</button></div>
+        <div class="row">Plein écran <button class="btn ghost" data-a id="b-fs">Basculer</button></div>
         <div class="keys">
           <kbd>← → / Q D</kbd><span>Se déplacer</span>
           <kbd>Espace / K</kbd><span>Sauter</span>
@@ -292,11 +282,11 @@ export class Ui implements MenuHost {
   map(g: GameState): void {
     const relics = ABILITY_ORDER.map((a) => {
       const owned = !!g.progress.abilities[a];
-      return `<span title="${esc(ABILITIES[a].name)}" style="display:inline-block;width:30px;height:30px;margin:0 3px;border-radius:50%;border:1px solid var(--bronze);${owned ? bg(ABILITIES[a].icon) : ''};background-size:contain;opacity:${owned ? 1 : 0.25}"></span>`;
+      return `<span title="${esc(ABILITIES[a].name)}"${owned ? ` class="on" style="${bg(ABILITIES[a].icon)}"` : ''}></span>`;
     }).join('');
     this.mount(
       `<canvas></canvas><div class="map-title">Carte de Résonance</div>
-       <div style="position:absolute;bottom:12px;left:0;right:0;text-align:center;pointer-events:none">${relics}</div>
+       <div class="map-relics">${relics}</div>
        <button class="btn ghost close" data-a id="b-close">Fermer</button>`,
       'dim map-screen',
     );
@@ -347,7 +337,7 @@ export class Ui implements MenuHost {
       const b = g.banner;
       el.classList.add('dim');
       el.innerHTML = `<div class="panel banner"><div class="icon" style="${bg(b.icon)}"></div><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p>
-        ${b.timer > 40 ? '<div class="hint" style="position:static">Touche ou appuie sur Saut pour continuer</div>' : ''}</div>`;
+        ${b.timer > 40 ? '<div class="hint">Touche ou appuie sur Saut pour continuer</div>' : ''}</div>`;
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         this.actions.dismissBanner();
@@ -360,10 +350,11 @@ export class Ui implements MenuHost {
         return `<div class="shop-item"><div class="ic" style="${bg(it.icon)}"></div><div class="t"><b>${esc(it.name)}</b>${esc(it.text)}</div>
           <button class="btn" data-a data-buy="${it.id}"${owned || poor ? ' disabled' : ''}>${owned ? 'Acquis' : `${it.price} ♪`}</button></div>`;
       }).join('');
-      el.innerHTML = `<div class="panel"><h2>Échoppe de Tintin</h2><p style="text-align:center;margin:-4px 0 12px">Tes notes d'écho : <b style="color:var(--teal)">${g.progress.notes}</b></p>${items}
+      el.innerHTML = `<div class="panel"><h2>Échoppe de Tintin</h2><p class="shop-notes">Tes notes d'écho : <b>${g.progress.notes}</b></p>${items}
         <div class="menu" style="margin:12px auto 0"><button class="btn ghost" data-a id="b-close">Partir</button></div></div>`;
       el.querySelectorAll<HTMLElement>('[data-buy]').forEach((b) => b.addEventListener('click', () => this.actions.buy(b.dataset.buy ?? '')));
       el.querySelector('#b-close')?.addEventListener('click', () => this.actions.closeShop());
+      queueMicrotask(() => armSonar(el, wasShop));
       // À l'ouverture, « Partir » a le focus : Espace ou A quittent comme avant, les flèches mènent aux articles.
       queueMicrotask(() => {
         const keep = wasShop && focusKey ? el.querySelector<HTMLElement>(`[data-buy="${focusKey}"]:not([disabled]), #${focusKey}`) : null;

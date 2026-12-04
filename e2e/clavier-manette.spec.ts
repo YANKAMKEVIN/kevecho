@@ -171,7 +171,7 @@ test.describe('clavier', () => {
     await staysGrounded(page);
   });
 
-  test('titre avec une partie : Continuer, puis les boutons discrets, dans l\'ordre des flèches', async ({ page }) => {
+  test('titre avec une partie : Reprendre l\'écho, puis les boutons discrets, dans l\'ordre des flèches', async ({ page }) => {
     await boot(page);
     await playing(page);
     await kev(page, (k) => k.save());

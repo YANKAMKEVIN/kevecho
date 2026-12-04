@@ -1,8 +1,8 @@
 /* Polices embarquées (SIL Open Font License, voir src/fonts/OFL-*.txt) : le jeu
-   s'affiche à l'identique hors ligne et les captures de référence sont stables. */
-@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 500; font-display: swap; src: url('./fonts/cinzel-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/cinzel-latin-700-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 900; font-display: swap; src: url('./fonts/cinzel-latin-900-normal.woff2') format('woff2'); }
+   s'affiche à l'identique hors ligne et les captures de référence sont stables.
+   Share Tech Mono : lettrage de l'instrument (titres, boutons, relevés, HUD).
+   Cormorant Garamond : la voix des habitants (dialogues, récit de fin). */
+@font-face { font-family: 'Share Tech Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('./fonts/share-tech-mono-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('./fonts/cormorant-garamond-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('./fonts/cormorant-garamond-latin-500-italic.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/cormorant-garamond-latin-700-normal.woff2') format('woff2'); }
