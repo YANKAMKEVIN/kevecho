@@ -7,6 +7,16 @@ import { img } from './assets';
 import { PALETTES } from './palette';
 import { MARK } from './marks';
 
+/** Teintes de l'instrument (voir src/skin/phosphore.css) et lettrage du HUD. */
+const GLASS = 'rgba(7,9,12,0.86)';
+const PHOS = '#ffb000';
+const PHOS_REST = '#b07a00';
+const DIM = '#3a2a00';
+const ICE = '#d8dee6';
+const MONO = '"Share Tech Mono", ui-monospace, monospace';
+/** Polices du HUD, construites une fois (aucune chaîne créée par image). */
+const FONT = { s8: `8px ${MONO}`, s9: `9px ${MONO}`, s10: `10px ${MONO}`, s17: `17px ${MONO}`, s19: `19px ${MONO}` } as const;
+
 function bellShape(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   ctx.beginPath();
   ctx.moveTo(x - s * 0.55, y + s * 0.45);
@@ -41,14 +51,18 @@ export class Hud {
     // Jauge de résonance (cercle segmenté).
     ctx.save();
     ctx.translate(x0 + 12, y0 + 6);
-    ctx.fillStyle = 'rgba(10,12,28,0.75)';
+    // Petite lunette : disque de verre cerclé, segments de phosphore.
+    ctx.fillStyle = GLASS;
     ctx.beginPath();
     ctx.arc(0, 0, 13, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = 1;
+    ctx.stroke();
     for (let i = 0; i < COMBAT.maxResonance; i++) {
       const a0 = -Math.PI / 2 + (i / COMBAT.maxResonance) * Math.PI * 2 + 0.06;
       const a1 = a0 + (Math.PI * 2) / COMBAT.maxResonance - 0.12;
-      ctx.strokeStyle = i < p.resonance ? (p.resonance >= COMBAT.healCost ? MARK.resoReady : MARK.resoLow) : 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = i < p.resonance ? (p.resonance >= COMBAT.healCost ? MARK.resoReady : MARK.resoLow) : DIM;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(0, 0, 10, a0, a1);
@@ -62,13 +76,13 @@ export class Hud {
       ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = p.resonance >= COMBAT.healCost ? '#9effef' : '#4a6a70';
-    ctx.font = '700 8px "Cinzel", Georgia, serif';
+    ctx.fillStyle = p.resonance >= COMBAT.healCost ? ICE : PHOS_REST;
+    ctx.font = FONT.s8;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('♪', 0, 0.5);
     if (p.healTimer > 0) {
-      ctx.strokeStyle = '#ffd77a';
+      ctx.strokeStyle = ICE;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(0, 0, 14.5, -Math.PI / 2, -Math.PI / 2 + (p.healTimer / COMBAT.healFrames) * Math.PI * 2);
@@ -85,33 +99,38 @@ export class Hud {
       ctx.translate(bx, by - 5);
       ctx.rotate(swing);
       ctx.translate(-bx, -(by - 5));
+      // Cloche pleine : phosphore allumé ; perdue à l'instant : éclair givre ; vide : simple contour.
       bellShape(ctx, bx, by, 11);
-      ctx.fillStyle = 'rgba(8,8,18,0.8)';
+      ctx.fillStyle = GLASS;
       ctx.fill();
       bellShape(ctx, bx, by, 9);
-      ctx.fillStyle = full ? '#e8a640' : ghost ? '#ff6a5a' : '#3a3442';
+      ctx.fillStyle = full ? PHOS : ghost ? ICE : DIM;
       ctx.fill();
-      if (full) {
-        ctx.fillStyle = '#ffe9a8';
+      if (!full && !ghost) {
+        ctx.strokeStyle = PHOS_REST;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      } else if (full) {
+        ctx.fillStyle = '#fff0c4';
         ctx.fillRect(bx - 2.5, by - 3, 1.5, 4);
       }
       ctx.restore();
     }
     // Notes d'écho.
     ctx.save();
-    ctx.font = '700 9px "Cinzel", Georgia, serif';
+    ctx.font = FONT.s10;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const ny = y0 + 22;
     const icon = img('o_note');
     if (icon) ctx.drawImage(icon, x0 + 30, ny - 6, 12, 12);
     else {
-      ctx.fillStyle = '#46e0d0';
+      ctx.fillStyle = PHOS;
       ctx.beginPath();
       ctx.arc(x0 + 36, ny, 3.5, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = '#f4ead2';
+    ctx.fillStyle = ICE;
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 3;
     ctx.fillText(String(g.progress.notes), x0 + 46, ny + 0.5);
@@ -128,21 +147,29 @@ export class Hud {
     const w = Math.min(300, viewW * 0.6);
     const x = (viewW - w) / 2;
     const y = viewH - 22;
+    // Barre du gardien : verre, phosphore découpé en crans, équerres aux deux bouts.
     ctx.save();
-    ctx.fillStyle = 'rgba(8,8,18,0.8)';
-    ctx.fillRect(x - 2, y - 2, w + 4, 9);
+    ctx.fillStyle = GLASS;
+    ctx.fillRect(x - 4, y - 3, w + 8, 11);
     const k = Math.max(0, boss.hp / boss.maxHp);
-    const grad = ctx.createLinearGradient(x, 0, x + w, 0);
-    grad.addColorStop(0, '#c9873a');
-    grad.addColorStop(1, '#ffd77a');
-    ctx.fillStyle = grad;
+    ctx.fillStyle = DIM;
+    ctx.fillRect(x, y, w, 5);
+    ctx.fillStyle = PHOS;
     ctx.fillRect(x, y, w * k, 5);
-    ctx.strokeStyle = '#c9873a';
-    ctx.strokeRect(x - 2.5, y - 2.5, w + 5, 10);
-    ctx.font = '600 8px "Cinzel", Georgia, serif';
-    ctx.fillStyle = '#f4ead2';
+    ctx.fillStyle = GLASS;
+    for (let cx = x + 9; cx < x + w; cx += 10) ctx.fillRect(cx, y, 1, 5);
+    ctx.fillStyle = PHOS;
+    ctx.fillRect(x - 4, y - 3, 1, 11);
+    ctx.fillRect(x - 4, y - 3, 4, 1);
+    ctx.fillRect(x - 4, y + 7, 4, 1);
+    ctx.fillRect(x + w + 3, y - 3, 1, 11);
+    ctx.fillRect(x + w, y - 3, 4, 1);
+    ctx.fillRect(x + w, y + 7, 4, 1);
+    ctx.font = FONT.s9;
     ctx.textAlign = 'center';
-    ctx.fillText(BOSS_STATS[g.bossActive].name.toUpperCase(), viewW / 2, y - 6);
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 3;
+    ctx.fillText(BOSS_STATS[g.bossActive].name.toUpperCase(), viewW / 2, y - 7);
     ctx.restore();
   }
 
@@ -158,19 +185,20 @@ export class Hud {
     ctx.save();
     ctx.globalAlpha = a;
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#f4ead2';
+    // Nom de la zone, comme un relevé : lettrage de l'instrument, règle graduée qui s'ouvre.
+    ctx.fillStyle = PHOS;
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 8;
-    ctx.font = '700 18px "Cinzel", Georgia, serif';
-    ctx.fillText(t.text, viewW / 2, viewH * 0.3);
-    ctx.font = 'italic 10px "Cormorant Garamond", Georgia, serif';
-    ctx.fillStyle = '#ffd77a';
-    ctx.fillText(t.sub, viewW / 2, viewH * 0.3 + 16);
-    ctx.strokeStyle = '#c9873a';
-    ctx.beginPath();
-    ctx.moveTo(viewW / 2 - 70 * a, viewH * 0.3 + 6);
-    ctx.lineTo(viewW / 2 + 70 * a, viewH * 0.3 + 6);
-    ctx.stroke();
+    ctx.font = FONT.s17;
+    ctx.fillText(t.text.toUpperCase(), viewW / 2, viewH * 0.3);
+    ctx.font = FONT.s10;
+    ctx.fillStyle = ICE;
+    ctx.fillText(t.sub, viewW / 2, viewH * 0.3 + 19);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = PHOS;
+    const half = 70 * a;
+    ctx.fillRect(viewW / 2 - half, viewH * 0.3 + 6, half * 2, 1);
+    for (let tx = -half; tx <= half; tx += 10) ctx.fillRect(viewW / 2 + tx, viewH * 0.3 + 4, 1, 2);
     ctx.restore();
   }
 
@@ -181,14 +209,17 @@ export class Hud {
     const a = t < 20 ? t / 20 : g.bossIntro < 30 ? g.bossIntro / 30 : 1;
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillStyle = GLASS;
     ctx.fillRect(0, viewH * 0.62, viewW, 46);
+    ctx.fillStyle = PHOS;
+    ctx.fillRect(0, viewH * 0.62, viewW, 1);
+    ctx.fillRect(0, viewH * 0.62 + 45, viewW, 1);
     ctx.textAlign = 'center';
-    ctx.font = 'italic 10px "Cormorant Garamond", Georgia, serif';
-    ctx.fillStyle = '#ffd77a';
-    ctx.fillText(s.title, viewW / 2, viewH * 0.62 + 14);
-    ctx.font = '700 20px "Cinzel", Georgia, serif';
-    ctx.fillStyle = '#f4ead2';
+    ctx.font = FONT.s10;
+    ctx.fillStyle = ICE;
+    ctx.fillText(s.title.toUpperCase(), viewW / 2, viewH * 0.62 + 14);
+    ctx.font = FONT.s19;
+    ctx.fillStyle = PHOS;
     ctx.fillText(s.name.toUpperCase(), viewW / 2, viewH * 0.62 + 36);
     ctx.restore();
   }

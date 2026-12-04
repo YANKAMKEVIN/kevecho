@@ -5,8 +5,8 @@
  */
 export const MARK = {
   /** Résonance suffisante pour se soigner (la jauge s'entoure alors d'un anneau). */
-  resoReady: '#46e0d0',
-  resoLow: '#2a8a84',
+  resoReady: '#ffb000',
+  resoLow: '#a06a00',
   /** Carte : cloche de repos (rond), gardien à vaincre (losange plein), gardien vaincu (losange creux barré). */
   bell: '#ffc46b',
   bossLive: '#ff5a5a',

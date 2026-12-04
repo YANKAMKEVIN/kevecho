@@ -45,22 +45,19 @@ function drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 function drawPrompt(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, time: number): void {
   const yy = y + Math.sin(time / 12) * 1.5;
   ctx.save();
-  ctx.font = '600 8px "Cinzel", Georgia, serif';
-  const w = ctx.measureText(label).width + 18;
-  ctx.fillStyle = 'rgba(16,20,42,0.85)';
-  ctx.strokeStyle = '#c9873a';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(x - w / 2, yy - 8, w, 13, 6);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#ffd77a';
+  // Invite en relevé d'instrument : verre, filet de phosphore à gauche, flèche vers le haut.
+  ctx.font = '9px "Share Tech Mono", ui-monospace, monospace';
+  const w = ctx.measureText(label).width + 20;
+  ctx.fillStyle = 'rgba(7,9,12,0.88)';
+  ctx.fillRect(x - w / 2, yy - 8, w, 13);
+  ctx.fillStyle = '#ffb000';
+  ctx.fillRect(x - w / 2, yy - 8, 1.5, 13);
   ctx.beginPath();
   ctx.moveTo(x - w / 2 + 5, yy + 1);
   ctx.lineTo(x - w / 2 + 8.5, yy - 4);
   ctx.lineTo(x - w / 2 + 12, yy + 1);
   ctx.fill();
-  ctx.fillStyle = '#f4ead2';
+  ctx.fillStyle = '#d8dee6';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, x - w / 2 + 14, yy - 1.5);
   ctx.restore();
