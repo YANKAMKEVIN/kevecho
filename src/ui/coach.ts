@@ -3,8 +3,8 @@ import { GUIDE_TEXT, type GuideTarget } from './guide';
 /** Main fantôme : index tendu, bout du doigt en (20, 3) sur 64 × 72. */
 const HAND = `<svg class="coach-hand" data-testid="main-guide" viewBox="0 0 64 72" aria-hidden="true">
   <path d="M14 9A6 6 0 0 1 26 9V28A5 5 0 0 1 36 30A5 5 0 0 1 46 33A5 5 0 0 1 54 38V52C54 62 47 69 37 69H31C25 69 21 66 18 61L8 47A5 5 0 0 1 15 40L14 39Z"
-    fill="#f4ead2" stroke="#10142a" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M26 30V42M36 31V43M46 34V44" stroke="#10142a" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    fill="#d8dee6" stroke="#07090c" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M26 30V42M36 31V43M46 34V44" stroke="#07090c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
 </svg>`;
 
 /**

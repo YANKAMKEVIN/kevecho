@@ -5,7 +5,7 @@
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#10142a",
-  "theme_color": "#10142a",
+  "background_color": "#07090c",
+  "theme_color": "#07090c",
   "icons": [{ "src": "assets/img/icone.webp", "sizes": "512x512", "type": "image/webp" }]
 }

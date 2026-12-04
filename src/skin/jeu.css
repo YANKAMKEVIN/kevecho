@@ -1,0 +1,48 @@
+/* ---------- En jeu : dialogue, chute, commandes tactiles, premier geste ---------- */
+/* Centré par les marges : l'animation d'entrée (rise) anime `transform` et annulait l'ancien translateX(-50%). */
+.dialog { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: max(4vh, env(safe-area-inset-bottom)); width: min(94vw, 760px); display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; animation: rise .25s ease both; }
+.dialog .portrait { width: clamp(70px, 14vw, 120px); aspect-ratio: 1; border-radius: 0; border: 1px solid var(--phos); background: var(--glass) center/cover; flex: none; box-shadow: 0 0 0 4px var(--glass), 0 0 0 5px var(--dim); }
+.dialog .box { flex: 1; background: var(--scan), rgba(7, 9, 12, .95); border: 0; border-left: 3px solid var(--phos); border-radius: 0; padding: 10px 16px 20px; position: relative; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); }
+.dialog .who { font-family: var(--mono); color: var(--phos); letter-spacing: .16em; text-transform: uppercase; font-size: 13px; margin-bottom: 4px; text-shadow: var(--glow); }
+.dialog .who::before { content: '◆ '; }
+.dialog .text { font-family: var(--serif); font-size: clamp(16px, 2.3vw, 20px); line-height: 1.35; min-height: 2.7em; color: var(--ice); }
+.dialog .next { position: absolute; right: 22px; bottom: 5px; color: var(--phos); font-size: 12px; animation: blink 1.2s infinite; }
+
+.death { font-family: var(--mono); font-size: clamp(20px, 3.6vw, 34px); color: var(--phos); letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 0 16px rgba(255, 176, 0, .6), 0 0 20px #000; pointer-events: none; text-align: center; }
+.death .why { display: block; font-family: var(--serif); font-size: clamp(17px, 2.6vw, 21px); color: var(--ice); letter-spacing: 0; text-transform: none; margin: 12px auto 0; max-width: min(90vw, 620px); text-shadow: 0 1px 3px #000, 0 0 14px #000; }
+.death small { display: block; font-size: 13px; color: var(--ice-dim); letter-spacing: .1em; margin-top: 10px; text-shadow: 0 1px 3px #000; }
+
+/* Commandes tactiles : verre opaque, anneau de phosphore, lettrage de l'instrument. */
+.touch { position: absolute; inset: 0; pointer-events: none; }
+.stick-zone { position: absolute; left: 0; bottom: 0; width: 42%; height: 62%; pointer-events: auto; touch-action: none; }
+/* Le joystick est une petite lunette : cercles de distance et croix. */
+.stick-base { position: absolute; left: 90px; top: calc(100% - 100px); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 1.5px solid var(--phos); opacity: .6; background:
+  linear-gradient(rgba(255, 176, 0, .35), rgba(255, 176, 0, .35)) center / 100% 1px no-repeat, linear-gradient(rgba(255, 176, 0, .35), rgba(255, 176, 0, .35)) center / 1px 100% no-repeat,
+  repeating-radial-gradient(circle closest-side at center, transparent 0 calc(50% - 1px), rgba(255, 176, 0, .35) calc(50% - 1px) 50%), rgba(7, 9, 12, .55); }
+.stick-base.active { opacity: 1; }
+.stick-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, var(--phos) 0 5px, rgba(255, 176, 0, .22) 6px 100%); border: 2px solid var(--phos); box-shadow: 0 0 14px rgba(255, 176, 0, .55); }
+.pad { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 230px; height: 200px; pointer-events: none; }
+.tb { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 1.5px solid var(--phos); background: radial-gradient(circle, #171204 0 58%, var(--glass) 60%); color: var(--phos); font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 0 0 3px var(--glass), 0 0 0 4px var(--dim), 0 4px 14px rgba(0, 0, 0, .6); }
+.tb.on { background: var(--phos); color: var(--glass); transform: scale(.94); }
+.tb-jump { width: 84px; height: 84px; right: 0; bottom: 0; font-size: 14px; }
+.tb-attack { width: 70px; height: 70px; right: 94px; bottom: 6px; }
+.tb-dash { width: 60px; height: 60px; right: 18px; bottom: 96px; }
+.tb-echo { width: 56px; height: 56px; right: 92px; bottom: 90px; color: var(--ice); border-style: double; border-width: 4px; }
+.tb-heal { width: 50px; height: 50px; right: 160px; bottom: 82px; }
+.topbtns { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
+.tb-small { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--phos); background: var(--glass); border: 0; border-left: 3px solid var(--phos); border-radius: 0; padding: 7px 12px; min-width: 48px; min-height: 48px; touch-action: none; box-shadow: inset 0 0 0 1px var(--dim); }
+
+/* Premier geste guidé : la cible est verrouillée, la consigne s'affiche en relevé. */
+.coach { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.coach[hidden] { display: none; }
+.coach * { pointer-events: none; }
+.coach-spot { position: absolute; border-radius: 50%; border: 2px solid var(--phos); box-shadow: 0 0 0 200vmax rgba(7, 9, 12, .5), 0 0 26px 4px rgba(255, 176, 0, .55); }
+.coach-hand { position: absolute; width: 56px; height: 63px; left: calc(var(--cx) - 17.5px); top: calc(var(--cy) - 2.6px); }
+.coach[data-target="stick"] .coach-hand { animation: coach-drag 1.6s ease-in-out infinite; }
+.coach[data-target="jump"] .coach-hand { animation: coach-tap 1.1s ease-in-out infinite; }
+@keyframes coach-drag { 0%, 15% { transform: none } 60%, 80% { transform: translateX(52px) } 100% { transform: none } }
+@keyframes coach-tap { 0%, 100% { transform: translate(6px, 10px) } 45% { transform: none } 55% { transform: scale(.92) } }
+.coach-label { position: absolute; transform: translateX(-50%); width: max-content; max-width: min(300px, 90vw); padding: 8px 14px 8px 12px; border-radius: 0; border-left: 3px solid var(--phos); background: var(--scan), var(--glass); color: var(--ice); font-size: 13px; line-height: 1.3; letter-spacing: 0; text-align: left; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
+.coach.keys .coach-spot, .coach.keys .coach-hand { display: none; }
+.coach.keys .coach-label { left: 50%; top: auto; bottom: 18%; }
+.touch.guiding .tb:not(.guide-on), .touch.guiding .tb-small { filter: brightness(.45) saturate(.6); }
